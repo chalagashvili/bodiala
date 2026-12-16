@@ -32,7 +32,7 @@ interface AdminStudioProps {
   initialTours: Tour[];
   initialLeads: Lead[];
   initialPhotos: DailyPhoto[];
-  initialSettings: AgencySettings;
+  initialSettings: AgencySettings | null;
 }
 
 type AdminTab = "tours" | "novatour" | "leads" | "daily";
@@ -46,8 +46,8 @@ export function AdminStudio({
   initialSettings,
 }: AdminStudioProps) {
   const [authenticated, setAuthenticated] = useState(initialAuthenticated);
-  const [email, setEmail] = useState(initialEmail || "mariami@bodiala.ge");
-  const [password, setPassword] = useState("bodiala2026");
+  const [email, setEmail] = useState(initialEmail || "");
+  const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
 
@@ -55,7 +55,7 @@ export function AdminStudio({
   const [tours, setTours] = useState<Tour[]>(initialTours);
   const [leads, setLeads] = useState<Lead[]>(initialLeads);
   const [photos, setPhotos] = useState<DailyPhoto[]>(initialPhotos);
-  const [settings, setSettings] = useState<AgencySettings>(initialSettings);
+  const [settings, setSettings] = useState(initialSettings);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [editingTour, setEditingTour] = useState<Partial<Tour> | null>(null);
@@ -88,7 +88,7 @@ export function AdminStudio({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
-      if (!res.ok) throw new Error("Invalid email or password");
+      if (!res.ok) throw new Error("ელფოსტა ან პაროლი არასწორია");
 
       const [tRes, lRes, pRes, sRes] = await Promise.all([
         fetch("/api/admin/tours"),
@@ -99,11 +99,13 @@ export function AdminStudio({
       if (tRes.ok) setTours(((await tRes.json()) as { tours: Tour[] }).tours);
       if (lRes.ok) setLeads(((await lRes.json()) as { leads: Lead[] }).leads);
       if (pRes.ok) setPhotos(((await pRes.json()) as { photos: DailyPhoto[] }).photos);
-      if (sRes.ok) setSettings(((await sRes.json()) as { settings: AgencySettings }).settings);
+      if (!sRes.ok || !tRes.ok || !lRes.ok || !pRes.ok) throw new Error("მონაცემების ჩატვირთვა ვერ მოხერხდა");
+      setSettings(((await sRes.json()) as { settings: AgencySettings }).settings);
 
+      setPassword("");
       setAuthenticated(true);
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : "Login failed");
+      setAuthError(err instanceof Error ? err.message : "შესვლა ვერ მოხერხდა");
     } finally {
       setLoggingIn(false);
     }
@@ -165,7 +167,7 @@ export function AdminStudio({
     if (res.ok) {
       const { tour: cloned } = (await res.json()) as { tour: Tour };
       setTours((prev) => [cloned, ...prev]);
-      setResyncToast(`Duplicated "${tour.titleEn}" as Draft.`);
+      setResyncToast(`„${tour.titleKa || tour.titleEn}“ შენახულია მონახაზად.`);
       window.setTimeout(() => setResyncToast(""), 3500);
     }
   };
@@ -207,8 +209,8 @@ export function AdminStudio({
   };
 
   const handleCopyFbPost = async (tour: Tour) => {
-    const origin =
-      typeof window !== "undefined" ? window.location.origin : "https://bodiala.ge";
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://bodiala.ge";
+    if (!settings) return;
     const text = generateGeorgianFacebookPost(tour, settings, origin);
     try {
       await navigator.clipboard.writeText(text);
@@ -254,8 +256,7 @@ export function AdminStudio({
       "OperatorNotes",
       "CreatedAt",
     ];
-    const escapeCsv = (val: unknown) =>
-      `"${String(val ?? "").replace(/"/g, '""')}"`;
+    const escapeCsv = (val: unknown) => `"${String(val ?? "").replace(/"/g, '""')}"`;
     const rows = leads.map((l) =>
       [
         l.id,
@@ -272,7 +273,7 @@ export function AdminStudio({
         l.createdAt,
       ]
         .map(escapeCsv)
-        .join(",")
+        .join(","),
     );
     const csv = [headers.join(","), ...rows].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -326,46 +327,48 @@ export function AdminStudio({
     }
   };
 
-  if (!authenticated) {
+  if (!authenticated || !settings) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-[32px] bg-white p-8 border border-[#1A1816]/8 shadow-modern-dock">
+        <div className="w-full max-w-md rounded-[32px] bg-white p-8 border border-ink/8 shadow-dock">
           <div className="flex items-center justify-between">
             <BodialaLogo variant="dark" />
-            <a href="/" className="text-xs font-semibold text-[#6B6258] hover:text-[#1A1816]">
-              ← Website
+            <a href="/" className="text-xs font-semibold text-muted hover:text-ink">
+              ← საიტზე დაბრუნება
             </a>
           </div>
-          <h1 className="mt-6 font-serif text-3xl font-semibold text-[#1A1816]">
-            Bodiala Agency Studio
-          </h1>
-          <p className="mt-1 text-xs text-[#6B6258]">
-            Manage tours, run 1-click Novatour imports, generate Story/FB graphics & track client leads.
+          <h1 className="mt-6 font-serif text-3xl font-semibold text-ink">მართვის პანელი</h1>
+          <p className="mt-1 text-xs text-muted">
+            ტურების, განაცხადებისა და ფოტოების სამართავად შედი ანგარიშში.
           </p>
 
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div>
-              <label className="block text-xs font-bold text-[#6B6258] mb-1">
-                Operator Email
+              <label htmlFor="operator-email" className="block text-xs font-bold text-muted mb-1">
+                ელფოსტა
               </label>
               <input
                 required
+                id="operator-email"
+                autoComplete="username"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-xl border border-[#1A1816]/15 px-4 py-2.5 text-sm"
+                className="w-full rounded-xl border border-ink/15 px-4 py-2.5 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[#6B6258] mb-1">
-                Password
+              <label htmlFor="operator-password" className="block text-xs font-bold text-muted mb-1">
+                პაროლი
               </label>
               <input
                 required
+                id="operator-password"
+                autoComplete="current-password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-xl border border-[#1A1816]/15 px-4 py-2.5 text-sm"
+                className="w-full rounded-xl border border-ink/15 px-4 py-2.5 text-sm"
               />
             </div>
             {authError && <p className="text-xs text-red-600">{authError}</p>}
@@ -373,15 +376,11 @@ export function AdminStudio({
             <button
               type="submit"
               disabled={loggingIn}
-              className="w-full rounded-full bg-[#DF5A38] hover:bg-[#c84a29] text-white py-3 text-sm font-semibold shadow-sm cursor-pointer"
+              className="w-full rounded-full bg-accent hover:bg-accent-deep text-white py-3 text-sm font-semibold shadow-sm cursor-pointer"
             >
-              {loggingIn ? "Signing In..." : "Enter Admin Studio"}
+              {loggingIn ? "შესვლა…" : "შესვლა"}
             </button>
           </form>
-
-          <div className="mt-5 rounded-2xl bg-[#F6F2EB] p-3.5 text-[11px] font-mono text-[#6B6258]">
-            Demo Operator: <strong>mariami@bodiala.ge</strong> / <strong>bodiala2026</strong>
-          </div>
         </div>
       </div>
     );
@@ -399,9 +398,9 @@ export function AdminStudio({
     : 0;
 
   const filteredTours = tours.filter((t) =>
-    `${t.titleEn} ${t.titleKa} ${t.countryEn} ${t.destinationCityEn}`
+    `${t.titleEn} ${t.titleKa} ${t.countryKa} ${t.countryEn} ${t.destinationCityKa} ${t.destinationCityEn}`
       .toLowerCase()
-      .includes(searchTerm.toLowerCase())
+      .includes(searchTerm.toLowerCase()),
   );
 
   const filteredLeads = leads.filter((l) => {
@@ -420,25 +419,25 @@ export function AdminStudio({
   return (
     <div className="min-h-screen pb-20">
       {/* Studio Top Header */}
-      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-xl border-b border-[#1A1816]/8 px-4 py-3">
+      <header className="xl:sticky top-0 z-40 bg-white/90 backdrop-blur-xl border-b border-ink/8 px-4 py-3">
         <div className="mx-auto max-w-[1380px] flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <a href="/">
               <BodialaLogo variant="dark" />
             </a>
-            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#F6F2EB] px-3 py-1 font-mono text-[10.5px] font-semibold text-[#DF5A38]">
+            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-soft px-3 py-1 text-xs font-semibold text-accent">
               <Sparkles className="w-3 h-3" />
-              OPERATOR STUDIO
+              მართვის პანელი
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 bg-[#F6F2EB] p-1 rounded-full">
+          <div className="flex max-w-full flex-wrap items-center gap-1.5 bg-soft p-1 rounded-2xl xl:rounded-full">
             {(
               [
-                { id: "tours", label: `Tours (${tours.length})`, icon: Package },
-                { id: "novatour", label: "1-Click Novatour", icon: Link2 },
-                { id: "leads", label: `Leads (${leads.length})`, icon: Users },
-                { id: "daily", label: "Daily Photo & Settings", icon: Camera },
+                { id: "tours", label: `ტურები (${tours.length})`, icon: Package },
+                { id: "novatour", label: "Novatour", icon: Link2 },
+                { id: "leads", label: `განაცხადები (${leads.length})`, icon: Users },
+                { id: "daily", label: "დღის ფოტო და პარამეტრები", icon: Camera },
               ] as const
             ).map((item) => {
               const Icon = item.icon;
@@ -447,10 +446,8 @@ export function AdminStudio({
                   key={item.id}
                   type="button"
                   onClick={() => setTab(item.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
-                    tab === item.id
-                      ? "bg-[#1A1816] text-white shadow-sm"
-                      : "text-[#6B6258] hover:text-[#1A1816]"
+                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                    tab === item.id ? "bg-ink text-white shadow-sm" : "text-muted hover:text-ink"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -463,18 +460,18 @@ export function AdminStudio({
           <div className="flex items-center gap-2">
             <a
               href="/explore"
-              className="inline-flex items-center gap-1 rounded-full bg-[#F6F2EB] px-3.5 py-2 text-xs font-semibold text-[#1A1816]"
+              className="inline-flex items-center gap-1 rounded-full bg-soft px-3.5 py-2 text-xs font-semibold text-ink"
             >
-              <span>Live Site</span>
+              <span>საიტზე გადასვლა</span>
               <ExternalLink className="w-3 h-3" />
             </a>
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#1A1816]/12 px-3.5 py-2 text-xs font-semibold text-[#6B6258] hover:text-red-600 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white border border-ink/12 px-3.5 py-2 text-xs font-semibold text-muted hover:text-red-600 cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>Logout</span>
+              <span>გასვლა</span>
             </button>
           </div>
         </div>
@@ -483,52 +480,34 @@ export function AdminStudio({
       <main className="mx-auto max-w-[1380px] px-4 pt-6 space-y-6">
         {/* Executive 4-Card KPI Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="rounded-2xl bg-white p-4 border border-[#1A1816]/8 shadow-modern-card">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-[#6B6258]">
-              PUBLISHED LISTINGS
-            </div>
-            <div className="mt-1 font-mono text-2xl font-extrabold text-[#1A1816]">
-              {publishedCount}
-            </div>
-            <div className="mt-0.5 text-[11px] text-[#1C6DD0] font-semibold">
-              {novatourCount} Novatour-synced · {tours.length - novatourCount} Custom
+          <div className="rounded-2xl bg-white p-4 border border-ink/8 shadow-card">
+            <div className="text-xs text-muted">გამოქვეყნებული ტურები</div>
+            <div className="mt-1 text-2xl font-extrabold text-ink">{publishedCount}</div>
+            <div className="mt-0.5 text-xs text-sea font-semibold">
+              {novatourCount} Novatour-იდან · {tours.length - novatourCount} ხელით დამატებული
             </div>
           </div>
 
-          <div className="rounded-2xl bg-white p-4 border border-[#1A1816]/8 shadow-modern-card">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-[#6B6258]">
-              NEW CLIENT INQUIRIES
-            </div>
-            <div className="mt-1 font-mono text-2xl font-extrabold text-[#DF5A38]">
-              {newLeadCount}
-            </div>
-            <div className="mt-0.5 text-[11px] text-[#6B6258]">
-              Out of {leads.length} total CRM leads
-            </div>
+          <div className="rounded-2xl bg-white p-4 border border-ink/8 shadow-card">
+            <div className="text-xs text-muted">ახალი განაცხადები</div>
+            <div className="mt-1 text-2xl font-extrabold text-accent">{newLeadCount}</div>
+            <div className="mt-0.5 text-xs text-muted">სულ {leads.length} განაცხადი</div>
           </div>
 
-          <div className="rounded-2xl bg-white p-4 border border-[#1A1816]/8 shadow-modern-card">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-[#6B6258]">
-              ACTIVE PIPELINE
-            </div>
-            <div className="mt-1 font-mono text-2xl font-extrabold text-[#1A1816] tabular-nums">
+          <div className="rounded-2xl bg-white p-4 border border-ink/8 shadow-card">
+            <div className="text-xs text-muted">მიმდინარე განაცხადების ჯამი</div>
+            <div className="mt-1 text-2xl font-extrabold text-ink tabular-nums">
               {pipelineGel.toLocaleString()} ₾
             </div>
-            <div className="mt-0.5 text-[11px] text-emerald-700 font-semibold">
-              Booking locks + AI briefs
+            <div className="mt-0.5 text-xs text-emerald-700 font-semibold">
+              ჯავშნები და ინდივიდუალური მოთხოვნები
             </div>
           </div>
 
-          <div className="rounded-2xl bg-white p-4 border border-[#1A1816]/8 shadow-modern-card">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-[#6B6258]">
-              AVG AGENCY MARKUP
-            </div>
-            <div className="mt-1 font-mono text-2xl font-extrabold text-[#1A1816]">
-              +{avgMarkupGel} ₾
-            </div>
-            <div className="mt-0.5 text-[11px] text-[#6B6258]">
-              Instant ±50₾ stepper active
-            </div>
+          <div className="rounded-2xl bg-white p-4 border border-ink/8 shadow-card">
+            <div className="text-xs text-muted">საშუალო ფასნამატი</div>
+            <div className="mt-1 text-2xl font-extrabold text-ink">+{avgMarkupGel} ₾</div>
+            <div className="mt-0.5 text-xs text-muted">ცვლილების ბიჯი 50 ₾</div>
           </div>
         </div>
 
@@ -544,27 +523,27 @@ export function AdminStudio({
             <div className="flex flex-wrap items-center justify-between gap-4">
               <input
                 type="search"
-                placeholder="Search tours by city, country or title..."
+                placeholder="ქალაქი, ქვეყანა ან ტურის სახელი"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full sm:w-80 rounded-full bg-white border border-[#1A1816]/12 px-5 py-2.5 text-sm shadow-modern-card"
+                className="w-full sm:w-80 rounded-full bg-white border border-ink/12 px-5 py-2.5 text-sm shadow-card"
               />
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setTab("novatour")}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#1C6DD0] hover:bg-[#175bb0] text-white px-4 py-2.5 text-xs font-semibold shadow-sm cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-sea hover:bg-[#175bb0] text-white px-4 py-2.5 text-xs font-semibold shadow-sm cursor-pointer"
                 >
                   <Link2 className="w-3.5 h-3.5" />
-                  <span>1-Click Novatour Import</span>
+                  <span>იმპორტი Novatour-იდან</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setEditingTour({})}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#DF5A38] hover:bg-[#c84a29] text-white px-5 py-2.5 text-xs font-semibold shadow-sm cursor-pointer"
+                  className="inline-flex items-center gap-2 rounded-full bg-accent hover:bg-accent-deep text-white px-5 py-2.5 text-xs font-semibold shadow-sm cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Add New Tour</span>
+                  <span>ტურის დამატება</span>
                 </button>
               </div>
             </div>
@@ -573,43 +552,43 @@ export function AdminStudio({
               {filteredTours.map((tour) => (
                 <div
                   key={tour.id}
-                  className="rounded-[24px] bg-white p-4 sm:p-5 border border-[#1A1816]/8 shadow-modern-card flex flex-col xl:flex-row xl:items-center justify-between gap-4"
+                  className="rounded-[24px] bg-white p-4 sm:p-5 border border-ink/8 shadow-card flex flex-col xl:flex-row xl:items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-4 min-w-0">
                     <img
                       src={tour.images[0]}
-                      alt={tour.titleEn}
+                      alt={tour.titleKa || tour.titleEn}
                       className="w-20 h-20 rounded-2xl object-cover shrink-0 bg-[#EFE9DF]"
                     />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
                             tour.status === "published"
                               ? "bg-emerald-100 text-emerald-800"
                               : "bg-amber-100 text-amber-800"
                           }`}
                         >
-                          {tour.status}
+                          {tour.status === "published" ? "გამოქვეყნებული" : "მონახაზი"}
                         </span>
-                        <span className="font-mono text-[10.5px] font-semibold text-[#6B6258]">
-                          {tour.departureAirports.join("/")} · {tour.days}D/{tour.nights}N ·{" "}
-                          {tour.mealPlan} · {tour.source.toUpperCase()}
+                        <span className="text-xs font-semibold text-muted">
+                          {tour.departureAirports.join("/")} · {tour.days} დღე / {tour.nights} ღამე ·{" "}
+                          {tour.mealPlan} · {tour.source === "manual" ? "ხელით დამატებული" : "Novatour"}
                         </span>
                       </div>
-                      <h3 className="mt-1 font-serif text-xl font-semibold text-[#1A1816] truncate">
-                        {tour.titleEn}
+                      <h3 className="mt-1 font-serif text-xl font-semibold text-ink truncate">
+                        {tour.titleKa || tour.titleEn}
                       </h3>
-                      <div className="mt-1 flex flex-wrap items-center gap-2.5 font-mono text-xs">
-                        <span className="text-[#6B6258]">
-                          Net: {tour.baseOperatorPriceGel.toLocaleString()}₾
+                      <div className="mt-1 flex flex-wrap items-center gap-2.5 text-xs">
+                        <span className="text-muted">
+                          თვითღირებულება {tour.baseOperatorPriceGel.toLocaleString()}₾
                         </span>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#F6F2EB] px-2 py-0.5 text-[#DF5A38] font-bold">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-soft px-2 py-0.5 text-accent font-bold">
                           <button
                             type="button"
                             onClick={() => void handleStepMarkup(tour, -50)}
-                            className="px-1 hover:text-[#1A1816] cursor-pointer"
-                            title="-50₾ markup"
+                            className="px-1 hover:text-ink cursor-pointer"
+                            title="-50 ₾ ფასნამატი"
                           >
                             −
                           </button>
@@ -617,14 +596,14 @@ export function AdminStudio({
                           <button
                             type="button"
                             onClick={() => void handleStepMarkup(tour, 50)}
-                            className="px-1 hover:text-[#1A1816] cursor-pointer"
-                            title="+50₾ markup"
+                            className="px-1 hover:text-ink cursor-pointer"
+                            title="+50 ₾ ფასნამატი"
                           >
                             +
                           </button>
                         </span>
-                        <span className="font-bold text-[#1A1816]">
-                          Public: {tour.pricePerPersonGel.toLocaleString()}₾ pp
+                        <span className="font-bold text-ink">
+                          ფასი {tour.pricePerPersonGel.toLocaleString()}₾ ერთ ადამიანზე
                         </span>
                       </div>
                     </div>
@@ -636,14 +615,12 @@ export function AdminStudio({
                         type="button"
                         disabled={resyncingId === tour.id}
                         onClick={() => void handleNovatourResync(tour)}
-                        className="inline-flex items-center gap-1 rounded-full bg-[#1C6DD0]/10 hover:bg-[#1C6DD0] text-[#1C6DD0] hover:text-white px-3 py-2 text-xs font-semibold cursor-pointer transition-colors"
+                        className="inline-flex items-center gap-1 rounded-full bg-sea/10 hover:bg-sea text-sea hover:text-white px-3 py-2 text-xs font-semibold cursor-pointer transition-colors"
                       >
                         <RefreshCw
-                          className={`w-3.5 h-3.5 ${
-                            resyncingId === tour.id ? "animate-spin" : ""
-                          }`}
+                          className={`w-3.5 h-3.5 ${resyncingId === tour.id ? "animate-spin" : ""}`}
                         />
-                        <span>Re-Sync</span>
+                        <span>განახლება</span>
                       </button>
                     )}
 
@@ -652,36 +629,36 @@ export function AdminStudio({
                       onClick={() => handleTogglePortal(tour)}
                       className={`rounded-full px-3 py-2 text-xs font-semibold border cursor-pointer ${
                         tour.featuredInPortal
-                          ? "bg-[#1C6DD0] text-white border-[#1C6DD0]"
-                          : "bg-[#F6F2EB] text-[#6B6258] border-transparent"
+                          ? "bg-sea text-white border-sea"
+                          : "bg-soft text-muted border-transparent"
                       }`}
                     >
-                      {tour.featuredInPortal ? "★ Portal" : "Feature"}
+                      {tour.featuredInPortal ? "★ მთავარ გვერდზე" : "გამორჩევა"}
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setSocialTour(tour)}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#DF5A38]/12 hover:bg-[#DF5A38] text-[#DF5A38] hover:text-white px-3.5 py-2 text-xs font-semibold cursor-pointer transition-colors"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-accent/12 hover:bg-accent text-accent hover:text-white px-3.5 py-2 text-xs font-semibold cursor-pointer transition-colors"
                     >
                       <Share2 className="w-3.5 h-3.5" />
-                      <span>Social Studio</span>
+                      <span>სოციალური ქსელები</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => handleCopyFbPost(tour)}
-                      className="inline-flex items-center gap-1 rounded-full bg-[#F6F2EB] hover:bg-[#EAE2D4] px-3 py-2 text-xs font-semibold text-[#1A1816] cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-full bg-soft hover:bg-[#EAE2D4] px-3 py-2 text-xs font-semibold text-ink cursor-pointer"
                     >
                       {copiedId === tour.id ? (
                         <>
                           <Check className="w-3.5 h-3.5 text-emerald-700" />
-                          <span>Copied!</span>
+                          <span>დაკოპირდა</span>
                         </>
                       ) : (
                         <>
                           <Copy className="w-3.5 h-3.5" />
-                          <span>Copy FB</span>
+                          <span>პოსტის კოპირება</span>
                         </>
                       )}
                     </button>
@@ -689,8 +666,8 @@ export function AdminStudio({
                     <button
                       type="button"
                       onClick={() => void handleDuplicateTour(tour)}
-                      title="Duplicate as draft"
-                      className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#F6F2EB] hover:bg-[#EAE2D4] text-[#1A1816] cursor-pointer"
+                      title="ასლის შენახვა მონახაზად"
+                      className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-soft hover:bg-[#EAE2D4] text-ink cursor-pointer"
                     >
                       <CopyPlus className="w-4 h-4" />
                     </button>
@@ -698,17 +675,17 @@ export function AdminStudio({
                     <button
                       type="button"
                       onClick={() => setEditingTour(tour)}
-                      className="inline-flex items-center gap-1 rounded-full bg-[#1A1816] text-white px-3.5 py-2 text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-full bg-ink text-white px-3.5 py-2 text-xs font-semibold cursor-pointer"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
-                      <span>Edit</span>
+                      <span>რედაქტირება</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => handleDeleteTour(tour.id)}
                       className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer"
-                      aria-label={`Delete ${tour.titleEn}`}
+                      aria-label={`წაშლა · ${tour.titleKa || tour.titleEn}`}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -734,39 +711,37 @@ export function AdminStudio({
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-1.5">
-                {(["all", "new", "contacted", "confirmed", "archived"] as const).map(
-                  (st) => (
-                    <button
-                      key={st}
-                      type="button"
-                      onClick={() => setLeadStatusFilter(st)}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold capitalize cursor-pointer ${
-                        leadStatusFilter === st
-                          ? "bg-[#1A1816] text-white"
-                          : "bg-white text-[#6B6258] border border-[#1A1816]/10"
-                      }`}
-                    >
-                      {st}
-                    </button>
-                  )
-                )}
+                {(["all", "new", "contacted", "confirmed", "archived"] as const).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setLeadStatusFilter(st)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold capitalize cursor-pointer ${
+                      leadStatusFilter === st
+                        ? "bg-ink text-white"
+                        : "bg-white text-muted border border-ink/10"
+                    }`}
+                  >
+                    {st}
+                  </button>
+                ))}
               </div>
 
               <div className="flex items-center gap-2">
                 <input
                   type="search"
-                  placeholder="Filter leads..."
+                  placeholder="განაცხადის ძიება"
                   value={leadSearch}
                   onChange={(e) => setLeadSearch(e.target.value)}
-                  className="rounded-full bg-white border border-[#1A1816]/12 px-4 py-2 text-xs shadow-modern-card"
+                  className="rounded-full bg-white border border-ink/12 px-4 py-2 text-xs shadow-card"
                 />
                 <button
                   type="button"
                   onClick={handleExportLeadsCsv}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#1A1816]/12 px-4 py-2 text-xs font-semibold text-[#1A1816] hover:bg-[#1A1816] hover:text-white transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white border border-ink/12 px-4 py-2 text-xs font-semibold text-ink hover:bg-ink hover:text-white transition-colors cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Export CSV</span>
+                  <span>CSV-ის ჩამოტვირთვა</span>
                 </button>
               </div>
             </div>
@@ -774,41 +749,37 @@ export function AdminStudio({
             {filteredLeads.map((lead) => {
               const cleanPhone = lead.phone.replace(/[^0-9]/g, "");
               const waReply = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-                `გამარჯობა ${lead.customerName}! ბოდიალა თრეველიდან გწერთ "${lead.tourTitle}"-ს თაობაზე (მარიამი).`
+                `გამარჯობა ${lead.customerName}! ბოდიალა თრეველიდან გწერთ "${lead.tourTitle}"-ს თაობაზე (მარიამი).`,
               )}`;
               const noteDraft = leadNoteDrafts[lead.id] ?? lead.operatorNotes ?? "";
 
               return (
                 <div
                   key={lead.id}
-                  className="rounded-[24px] bg-white p-5 border border-[#1A1816]/8 shadow-modern-card space-y-3"
+                  className="rounded-[24px] bg-white p-5 border border-ink/8 shadow-card space-y-3"
                 >
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full bg-[#DF5A38]/12 text-[#DF5A38] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase">
+                        <span className="rounded-full bg-accent/12 text-accent px-2.5 py-0.5 text-xs font-bold uppercase">
                           {lead.source}
                         </span>
-                        <span className="font-mono text-xs font-bold text-[#1A1816]">
+                        <span className="text-xs font-bold text-ink">
                           {lead.customerName} · {lead.phone}
                         </span>
                         {lead.estimatedTotalGel > 0 && (
-                          <span className="font-mono text-xs font-bold text-emerald-700">
+                          <span className="text-xs font-bold text-emerald-700">
                             {lead.estimatedTotalGel.toLocaleString()}₾
                           </span>
                         )}
                         {lead.installmentBank && (
-                          <span className="rounded-full bg-[#1C6DD0]/12 text-[#1C6DD0] px-2.5 py-0.5 font-mono text-[10px] font-bold">
-                            🏦 {lead.installmentBank} · {lead.installmentMonths}m
+                          <span className="rounded-full bg-sea/12 text-sea px-2.5 py-0.5 text-xs font-bold">
+                            🏦 {lead.installmentBank} · {lead.installmentMonths} თვე
                           </span>
                         )}
                       </div>
-                      <div className="mt-1 font-serif text-xl font-semibold text-[#1A1816]">
-                        {lead.tourTitle}
-                      </div>
-                      {lead.notes && (
-                        <p className="mt-1 text-xs text-[#6B6258]">{lead.notes}</p>
-                      )}
+                      <div className="mt-1 font-serif text-xl font-semibold text-ink">{lead.tourTitle}</div>
+                      {lead.notes && <p className="mt-1 text-xs text-muted">{lead.notes}</p>}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -819,12 +790,12 @@ export function AdminStudio({
                             status: e.target.value as Lead["status"],
                           })
                         }
-                        className="rounded-full border border-[#1A1816]/15 bg-[#F6F2EB] px-3.5 py-2 text-xs font-semibold"
+                        className="rounded-full border border-ink/15 bg-soft px-3.5 py-2 text-xs font-semibold"
                       >
-                        <option value="new">New</option>
-                        <option value="contacted">Contacted</option>
-                        <option value="confirmed">Confirmed</option>
-                        <option value="archived">Archived</option>
+                        <option value="new">ახალი</option>
+                        <option value="contacted">დავუკავშირდით</option>
+                        <option value="confirmed">დადასტურებული</option>
+                        <option value="archived">არქივში</option>
                       </select>
 
                       <a
@@ -834,7 +805,7 @@ export function AdminStudio({
                         className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 text-white px-4 py-2 text-xs font-semibold"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
-                        <span>Reply KA</span>
+                        <span>პასუხი</span>
                       </a>
 
                       <button
@@ -848,24 +819,20 @@ export function AdminStudio({
                   </div>
 
                   {/* Operator Internal Notes */}
-                  <div className="pt-2 border-t border-[#1A1816]/6 flex items-center gap-2">
+                  <div className="pt-2 border-t border-ink/6 flex items-center gap-2">
                     <input
                       type="text"
                       value={noteDraft}
-                      onChange={(e) =>
-                        setLeadNoteDrafts((prev) => ({ ...prev, [lead.id]: e.target.value }))
-                      }
-                      placeholder="Mariami's internal note (e.g., quoted Wizz Air bags, waiting deposit)..."
-                      className="flex-1 rounded-xl bg-[#FAF7F2] border border-[#1A1816]/10 px-3 py-1.5 text-xs"
+                      onChange={(e) => setLeadNoteDrafts((prev) => ({ ...prev, [lead.id]: e.target.value }))}
+                      placeholder="შიდა ჩანაწერი განაცხადზე"
+                      className="flex-1 rounded-xl bg-[#FAF7F2] border border-ink/10 px-3 py-1.5 text-xs"
                     />
                     <button
                       type="button"
-                      onClick={() =>
-                        void handleUpdateLead(lead, { operatorNotes: noteDraft })
-                      }
-                      className="rounded-xl bg-[#1A1816] text-white px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
+                      onClick={() => void handleUpdateLead(lead, { operatorNotes: noteDraft })}
+                      className="rounded-xl bg-ink text-white px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
                     >
-                      Save Note
+                      ჩანაწერის შენახვა
                     </button>
                   </div>
                 </div>
@@ -878,74 +845,57 @@ export function AdminStudio({
         {tab === "daily" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             <div className="lg:col-span-7 space-y-5">
-              <div className="rounded-[28px] bg-white p-6 border border-[#1A1816]/8 shadow-modern-card">
-                <h3 className="font-serif text-2xl font-semibold text-[#1A1816]">
-                  Add #დღისფოტობოდიალასგან Postcard
-                </h3>
-                <form
-                  onSubmit={handleAddDailyPhoto}
-                  className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3"
-                >
+              <div className="rounded-[28px] bg-white p-6 border border-ink/8 shadow-card">
+                <h3 className="font-serif text-2xl font-semibold text-ink">დღის ფოტოს დამატება</h3>
+                <form onSubmit={handleAddDailyPhoto} className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <input
                     required
                     type="text"
-                    placeholder="Title (EN) e.g. Hallstatt, Austria"
+                    placeholder="სათაური ინგლისურად"
                     value={newPhoto.titleEn}
-                    onChange={(e) =>
-                      setNewPhoto((p) => ({ ...p, titleEn: e.target.value }))
-                    }
-                    className="rounded-xl border border-[#1A1816]/15 px-3.5 py-2 text-sm"
+                    onChange={(e) => setNewPhoto((p) => ({ ...p, titleEn: e.target.value }))}
+                    className="rounded-xl border border-ink/15 px-3.5 py-2 text-sm"
                   />
                   <input
                     type="text"
-                    placeholder="Title (KA) e.g. ჰალშტატი, ავსტრია"
+                    placeholder="სათაური ქართულად"
                     value={newPhoto.titleKa}
-                    onChange={(e) =>
-                      setNewPhoto((p) => ({ ...p, titleKa: e.target.value }))
-                    }
-                    className="rounded-xl border border-[#1A1816]/15 px-3.5 py-2 text-sm"
+                    onChange={(e) => setNewPhoto((p) => ({ ...p, titleKa: e.target.value }))}
+                    className="rounded-xl border border-ink/15 px-3.5 py-2 text-sm"
                   />
                   <input
                     type="text"
-                    placeholder="Location e.g. Salzkammergut · Austria"
+                    placeholder="მდებარეობა"
                     value={newPhoto.locationEn}
-                    onChange={(e) =>
-                      setNewPhoto((p) => ({ ...p, locationEn: e.target.value }))
-                    }
-                    className="rounded-xl border border-[#1A1816]/15 px-3.5 py-2 text-sm"
+                    onChange={(e) => setNewPhoto((p) => ({ ...p, locationEn: e.target.value }))}
+                    className="rounded-xl border border-ink/15 px-3.5 py-2 text-sm"
                   />
                   <input
                     type="text"
-                    placeholder="Linked Country (e.g. Austria)"
+                    placeholder="ქვეყანა ინგლისურად"
                     value={newPhoto.linkedCountry}
-                    onChange={(e) =>
-                      setNewPhoto((p) => ({ ...p, linkedCountry: e.target.value }))
-                    }
-                    className="rounded-xl border border-[#1A1816]/15 px-3.5 py-2 text-sm"
+                    onChange={(e) => setNewPhoto((p) => ({ ...p, linkedCountry: e.target.value }))}
+                    className="rounded-xl border border-ink/15 px-3.5 py-2 text-sm"
                   />
                   <input
                     type="text"
-                    placeholder="Image URL"
+                    placeholder="ფოტოს ბმული"
                     value={newPhoto.imageUrl}
-                    onChange={(e) =>
-                      setNewPhoto((p) => ({ ...p, imageUrl: e.target.value }))
-                    }
-                    className="sm:col-span-2 rounded-xl border border-[#1A1816]/15 px-3.5 py-2 font-mono text-xs"
+                    onChange={(e) => setNewPhoto((p) => ({ ...p, imageUrl: e.target.value }))}
+                    className="sm:col-span-2 rounded-xl border border-ink/15 px-3.5 py-2 text-xs"
                   />
                   <textarea
                     rows={2}
-                    placeholder="Caption / Note"
+                    placeholder="ფოტოს აღწერა"
                     value={newPhoto.captionKa}
-                    onChange={(e) =>
-                      setNewPhoto((p) => ({ ...p, captionKa: e.target.value }))
-                    }
-                    className="sm:col-span-2 rounded-xl border border-[#1A1816]/15 px-3.5 py-2 text-sm"
+                    onChange={(e) => setNewPhoto((p) => ({ ...p, captionKa: e.target.value }))}
+                    className="sm:col-span-2 rounded-xl border border-ink/15 px-3.5 py-2 text-sm"
                   />
                   <button
                     type="submit"
-                    className="sm:col-span-2 rounded-full bg-[#DF5A38] text-white py-2.5 text-xs font-semibold cursor-pointer"
+                    className="sm:col-span-2 rounded-full bg-accent text-white py-2.5 text-xs font-semibold cursor-pointer"
                   >
-                    Add Daily Photo
+                    ფოტოს დამატება
                   </button>
                 </form>
               </div>
@@ -954,21 +904,19 @@ export function AdminStudio({
                 {photos.map((p) => (
                   <div
                     key={p.id}
-                    className="rounded-2xl bg-white p-3.5 border border-[#1A1816]/8 shadow-modern-card flex items-center justify-between gap-3"
+                    className="rounded-2xl bg-white p-3.5 border border-ink/8 shadow-card flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <img
                         src={p.imageUrl}
-                        alt={p.titleEn}
+                        alt={p.titleKa || p.titleEn}
                         className="w-14 h-14 rounded-xl object-cover shrink-0"
                       />
                       <div className="min-w-0">
                         <div className="font-serif text-lg font-semibold truncate">
-                          {p.titleEn}
+                          {p.titleKa || p.titleEn}
                         </div>
-                        <div className="font-mono text-[10px] text-[#6B6258] truncate">
-                          {p.locationEn}
-                        </div>
+                        <div className="text-xs text-muted truncate">{p.locationEn}</div>
                       </div>
                     </div>
                     <button
@@ -984,76 +932,67 @@ export function AdminStudio({
             </div>
 
             <div className="lg:col-span-5">
-              <div className="rounded-[28px] bg-white p-6 border border-[#1A1816]/8 shadow-modern-card">
+              <div className="rounded-[28px] bg-white p-6 border border-ink/8 shadow-card">
                 <div className="flex items-center gap-2 mb-4">
-                  <Settings className="w-4 h-4 text-[#DF5A38]" />
-                  <h3 className="font-serif text-2xl font-semibold">Agency Settings</h3>
+                  <Settings className="w-4 h-4 text-accent" />
+                  <h3 className="font-serif text-2xl font-semibold">სააგენტოს პარამეტრები</h3>
                 </div>
                 <form onSubmit={handleSaveSettings} className="space-y-3.5">
                   <div>
-                    <label className="block text-xs font-bold text-[#6B6258] mb-1">
-                      WhatsApp Phone
-                    </label>
+                    <label className="block text-xs font-bold text-muted mb-1">WhatsApp-ის ნომერი</label>
                     <input
                       type="text"
                       value={settings.whatsappPhone}
-                      onChange={(e) =>
-                        setSettings((s) => ({ ...s, whatsappPhone: e.target.value }))
-                      }
-                      className="w-full rounded-xl border border-[#1A1816]/15 px-3.5 py-2 text-sm"
+                      onChange={(e) => setSettings((s) => s && { ...s, whatsappPhone: e.target.value })}
+                      className="w-full rounded-xl border border-ink/15 px-3.5 py-2 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#6B6258] mb-1">
-                      Default Markup (GEL)
+                    <label className="block text-xs font-bold text-muted mb-1">
+                      სტანდარტული ფასნამატი (₾)
                     </label>
                     <input
                       type="number"
                       value={settings.defaultMarkupGel}
                       onChange={(e) =>
-                        setSettings((s) => ({
-                          ...s,
-                          defaultMarkupGel: Number(e.target.value),
-                        }))
+                        setSettings(
+                          (s) =>
+                            s && {
+                              ...s,
+                              defaultMarkupGel: Number(e.target.value),
+                            },
+                        )
                       }
-                      className="w-full rounded-xl border border-[#1A1816]/15 px-3.5 py-2 text-sm"
+                      className="w-full rounded-xl border border-ink/15 px-3.5 py-2 text-sm"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-bold text-[#6B6258] mb-1">
-                        EUR Rate (GEL)
-                      </label>
+                      <label className="block text-xs font-bold text-muted mb-1">ევროს კურსი (₾)</label>
                       <input
                         type="number"
                         step="0.01"
                         value={settings.eurRate}
-                        onChange={(e) =>
-                          setSettings((s) => ({ ...s, eurRate: Number(e.target.value) }))
-                        }
-                        className="w-full rounded-xl border border-[#1A1816]/15 px-3.5 py-2 text-sm"
+                        onChange={(e) => setSettings((s) => s && { ...s, eurRate: Number(e.target.value) })}
+                        className="w-full rounded-xl border border-ink/15 px-3.5 py-2 text-sm"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-[#6B6258] mb-1">
-                        USD Rate (GEL)
-                      </label>
+                      <label className="block text-xs font-bold text-muted mb-1">დოლარის კურსი (₾)</label>
                       <input
                         type="number"
                         step="0.01"
                         value={settings.usdRate}
-                        onChange={(e) =>
-                          setSettings((s) => ({ ...s, usdRate: Number(e.target.value) }))
-                        }
-                        className="w-full rounded-xl border border-[#1A1816]/15 px-3.5 py-2 text-sm"
+                        onChange={(e) => setSettings((s) => s && { ...s, usdRate: Number(e.target.value) })}
+                        className="w-full rounded-xl border border-ink/15 px-3.5 py-2 text-sm"
                       />
                     </div>
                   </div>
                   <button
                     type="submit"
-                    className="w-full rounded-full bg-[#1A1816] hover:bg-[#DF5A38] text-white py-3 text-xs font-semibold cursor-pointer transition-colors"
+                    className="w-full rounded-full bg-ink hover:bg-accent text-white py-3 text-xs font-semibold cursor-pointer transition-colors"
                   >
-                    {settingsSaved ? "Settings Saved ✓" : "Save Settings"}
+                    {settingsSaved ? "შენახულია ✓" : "პარამეტრების შენახვა"}
                   </button>
                 </form>
               </div>
@@ -1063,19 +1002,11 @@ export function AdminStudio({
       </main>
 
       {editingTour !== null && (
-        <TourEditorModal
-          tour={editingTour}
-          onClose={() => setEditingTour(null)}
-          onSave={handleSaveTour}
-        />
+        <TourEditorModal tour={editingTour} onClose={() => setEditingTour(null)} onSave={handleSaveTour} />
       )}
 
       {socialTour && (
-        <SocialCardGeneratorModal
-          tour={socialTour}
-          settings={settings}
-          onClose={() => setSocialTour(null)}
-        />
+        <SocialCardGeneratorModal tour={socialTour} settings={settings} onClose={() => setSocialTour(null)} />
       )}
     </div>
   );

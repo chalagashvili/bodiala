@@ -1,4 +1,4 @@
-# Multi-stage Dockerfile for Bodiala Travel (Astro 5 SSR + node:sqlite)
+# Multi-stage Dockerfile for Bodiala Travel (Astro SSR + node:sqlite)
 FROM node:24-slim AS builder
 
 WORKDIR /app

@@ -20,26 +20,16 @@ export function generateGeorgianFacebookPost(
 
   const incLines = tour.inclusionsKa.map((i) => `✓ ${i}`).join("\n");
 
-  return `✈️ ${tour.titleKa} 🔥
-🔵 ${tour.days} დღე / ${tour.nights} ღამე - ${tour.pricePerPersonGel.toLocaleString("en-US")} ლარი 🔥
-${tour.flags.isFourFriendsDeal ? '🔵 "ოთხი მეგობრის აქცია" 🧳\n' : ""}🔵 ჩვენთან საუკეთესო ფასებია 😎
-
+  return `${tour.titleKa}
+${tour.days} დღე · ${tour.nights} ღამე
+ფასი ერთ ადამიანზე ${tour.pricePerPersonGel.toLocaleString("en-US")} ლარიდან
+${tour.flags.isFourFriendsDeal ? "შეთავაზება ოთხი მეგობრისთვის\n" : ""}
 ${tierLines}
 
-⬇️
-⬇️⬇️
-⬇️⬇️⬇️
+${incLines ? "ფასში შედის\n" + incLines + "\n\n" : ""}თარიღები და ტურის დეტალები
+${origin}/tours/${tour.slug}
 
-☞ ღირებულებაში შედის:
-
-${incLines}
-
-☞ ფასი მოცემულია 1 ადამიანზე
-☞ დაჯავშნეთ ონლაინ ან შეარჩიეთ თარიღები საიტზე:
-🌐 ${origin}/tours/${tour.slug}
-
-☞ საგზურის დასაჯავშნად მოგვწერეთ ან დაგვიკავშირდით:
-
-☏ ${settings.whatsappPhone} - მარიამი
-☞ ${settings.officeAddressKa}`;
+დასაჯავშნად დაუკავშირდი მარიამს
+${settings.whatsappPhone}
+${settings.officeAddressKa}`;
 }

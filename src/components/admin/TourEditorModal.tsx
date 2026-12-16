@@ -49,12 +49,12 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
     descriptionEn: tour?.descriptionEn || "",
     descriptionKa: tour?.descriptionKa || "",
     category: (tour?.category || "euro-city-break") as TourCategory,
-    countryEn: tour?.countryEn || "Italy",
-    countryKa: tour?.countryKa || "იტალია",
-    destinationCityEn: tour?.destinationCityEn || "Rome",
-    destinationCityKa: tour?.destinationCityKa || "რომი",
-    lat: tour?.lat ?? 41.9028,
-    lng: tour?.lng ?? 12.4964,
+    countryEn: tour?.countryEn || "",
+    countryKa: tour?.countryKa || "",
+    destinationCityEn: tour?.destinationCityEn || "",
+    destinationCityKa: tour?.destinationCityKa || "",
+    lat: tour?.lat?.toString() ?? "",
+    lng: tour?.lng?.toString() ?? "",
     departureAirports: tour?.departureAirports || (["KUT"] as DepartureAirport[]),
     days: tour?.days ?? 4,
     nights: tour?.nights ?? 3,
@@ -77,12 +77,8 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
     airline: tour?.flightInfo?.airline || "Wizz Air",
     checkedKg: tour?.flightInfo?.checkedKg ?? 0,
     carryOnKg: tour?.flightInfo?.carryOnKg ?? 10,
-    inclusionsTextEn: (
-      tour?.inclusionsEn || ["Round-trip flights", "Hotel stay", "Insurance"]
-    ).join("\n"),
-    inclusionsTextKa: (
-      tour?.inclusionsKa || ["ავიაბილეთები", "სასტუმრო", "სამოგზაურო დაზღვევა"]
-    ).join("\n"),
+    inclusionsTextEn: (tour?.inclusionsEn || ["Round-trip flights", "Hotel stay", "Insurance"]).join("\n"),
+    inclusionsTextKa: (tour?.inclusionsKa || ["ავიაბილეთები", "სასტუმრო", "სამოგზაურო დაზღვევა"]).join("\n"),
     exclusionsTextEn: (tour?.exclusionsEn || ["Local city tax"]).join("\n"),
     exclusionsTextKa: (tour?.exclusionsKa || ["ტურისტული მოსაკრებელი"]).join("\n"),
     isFourFriendsDeal: Boolean(tour?.flags?.isFourFriendsDeal),
@@ -96,17 +92,12 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
   });
 
   const computedPerPerson = form.baseOperatorPriceGel + form.markupGel;
-  const marginPct =
-    computedPerPerson > 0
-      ? Math.round((form.markupGel / computedPerPerson) * 100)
-      : 0;
+  const marginPct = computedPerPerson > 0 ? Math.round((form.markupGel / computedPerPerson) * 100) : 0;
 
   const toggleAirport = (ap: DepartureAirport) => {
     setForm((prev) => {
       const has = prev.departureAirports.includes(ap);
-      const next = has
-        ? prev.departureAirports.filter((x) => x !== ap)
-        : [...prev.departureAirports, ap];
+      const next = has ? prev.departureAirports.filter((x) => x !== ap) : [...prev.departureAirports, ap];
       return { ...prev, departureAirports: next.length ? next : [ap] };
     });
   };
@@ -125,7 +116,7 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
         });
         const json = (await res.json()) as { url?: string; error?: string };
         if (!res.ok || !json.url) {
-          throw new Error(json.error || "Upload failed");
+          throw new Error(json.error || "ატვირთვა ვერ მოხერხდა");
         }
         setForm((prev) => ({
           ...prev,
@@ -133,7 +124,7 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
         }));
       }
     } catch (err) {
-      setUploadError(err instanceof Error ? err.message : "Upload failed");
+      setUploadError(err instanceof Error ? err.message : "ატვირთვა ვერ მოხერხდა");
     } finally {
       setUploading(false);
     }
@@ -141,23 +132,27 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
 
   const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!form.titleKa.trim()) {
+      setActiveTab("essentials");
+      return;
+    }
     setSaving(true);
     try {
       await onSave({
         ...tour,
         id: form.id,
         slug: form.slug || undefined,
-        titleEn: form.titleEn,
+        titleEn: form.titleEn || form.titleKa,
         titleKa: form.titleKa || form.titleEn,
         subtitleEn: form.subtitleEn,
         subtitleKa: form.subtitleKa || form.subtitleEn,
         descriptionEn: form.descriptionEn,
         descriptionKa: form.descriptionKa || form.descriptionEn,
         category: form.category,
-        countryEn: form.countryEn,
-        countryKa: form.countryKa,
-        destinationCityEn: form.destinationCityEn,
-        destinationCityKa: form.destinationCityKa,
+        countryEn: form.countryEn || form.countryKa,
+        countryKa: form.countryKa || form.countryEn,
+        destinationCityEn: form.destinationCityEn || form.destinationCityKa,
+        destinationCityKa: form.destinationCityKa || form.destinationCityEn,
         lat: Number(form.lat),
         lng: Number(form.lng),
         departureAirports: form.departureAirports,
@@ -175,8 +170,7 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
           solo: form.soloGel > 0 ? Number(form.soloGel) : Math.round(computedPerPerson * 1.36),
           pair: form.pairGel > 0 ? Number(form.pairGel) : computedPerPerson * 2,
           friends4: form.friends4Gel > 0 ? Number(form.friends4Gel) : computedPerPerson * 4,
-          family2plus2:
-            form.familyGel > 0 ? Number(form.familyGel) : computedPerPerson * 4,
+          family2plus2: form.familyGel > 0 ? Number(form.familyGel) : computedPerPerson * 4,
         },
         monthlyPrices: form.monthlyPrices,
         hotelTiers: form.hotelTiers,
@@ -229,44 +223,40 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#1A1816]/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-4xl rounded-[28px] bg-white p-6 sm:p-8 shadow-modern-dock max-h-[92vh] overflow-y-auto">
-        <div className="flex items-center justify-between border-b border-[#1A1816]/10 pb-4">
+    <div className="fixed inset-0 z-50 bg-ink/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="w-full max-w-4xl rounded-[28px] bg-white p-6 sm:p-8 shadow-dock max-h-[92vh] overflow-y-auto">
+        <div className="flex items-center justify-between border-b border-ink/10 pb-4">
           <div>
-            <h3 className="font-serif text-2xl font-semibold text-[#1A1816]">
-              {isNew ? "Create New Tour Package" : `Edit Tour · ${form.titleEn}`}
+            <h3 className="font-serif text-2xl font-semibold text-ink">
+              {isNew ? "ახალი ტური" : `ტურის რედაქტირება · ${form.titleKa || form.titleEn}`}
             </h3>
-            <p className="text-xs text-[#6B6258]">
-              Configure copy, live markup, multi-city stops, hotel tiers & photo gallery
-            </p>
+            <p className="text-xs text-muted">აღწერა, ფასები, მარშრუტი, სასტუმროები და ფოტოები</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-[#F6F2EB] flex items-center justify-center cursor-pointer"
+            className="w-9 h-9 rounded-full bg-soft flex items-center justify-center cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* 4-Tab Navigation */}
-        <div className="mt-4 flex flex-wrap gap-1.5 bg-[#F6F2EB] p-1.5 rounded-full">
+        <div className="mt-4 flex flex-wrap gap-1.5 bg-soft p-1.5 rounded-full">
           {(
             [
-              { id: "essentials", label: "1. Essentials & Copy" },
-              { id: "pricing", label: "2. Pricing & Months" },
-              { id: "stops", label: "3. Multi-City & Tiers" },
-              { id: "media", label: "4. Flights & Photo Upload" },
+              { id: "essentials", label: "1. აღწერა" },
+              { id: "pricing", label: "2. ფასები" },
+              { id: "stops", label: "3. სასტუმროები" },
+              { id: "media", label: "4. ფრენა და ფოტოები" },
             ] as const
           ).map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setActiveTab(t.id)}
-              className={`flex-1 py-2 px-3 rounded-full text-xs font-semibold cursor-pointer transition-all ${
-                activeTab === t.id
-                  ? "bg-[#1A1816] text-white shadow-sm"
-                  : "text-[#6B6258] hover:text-[#1A1816]"
+              className={`flex-1 py-2 px-3 rounded-full text-xs font-semibold cursor-pointer transition-colors ${
+                activeTab === t.id ? "bg-ink text-white shadow-sm" : "text-muted hover:text-ink"
               }`}
             >
               {t.label}
@@ -280,98 +270,132 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
             <div className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-[#6B6258] mb-1">
-                    Title (English) *
-                  </label>
+                  <label className="block text-xs font-bold text-muted mb-1">სათაური ინგლისურად</label>
                   <input
-                    required
                     type="text"
                     value={form.titleEn}
                     onChange={(e) => setForm((f) => ({ ...f, titleEn: e.target.value }))}
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3.5 py-2 text-sm"
+                    className="w-full rounded-xl border border-ink/15 px-3.5 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#6B6258] mb-1">
-                    Title (Georgian)
-                  </label>
+                  <label className="block text-xs font-bold text-muted mb-1">სათაური ქართულად *</label>
                   <input
                     type="text"
+                    required
                     value={form.titleKa}
                     onChange={(e) => setForm((f) => ({ ...f, titleKa: e.target.value }))}
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3.5 py-2 text-sm"
+                    className="w-full rounded-xl border border-ink/15 px-3.5 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#6B6258] mb-1">
-                    Subtitle (English)
-                  </label>
+                  <label className="block text-xs font-bold text-muted mb-1">ქვესათაური ინგლისურად</label>
                   <input
                     type="text"
                     value={form.subtitleEn}
                     onChange={(e) => setForm((f) => ({ ...f, subtitleEn: e.target.value }))}
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3.5 py-2 text-sm"
+                    className="w-full rounded-xl border border-ink/15 px-3.5 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#6B6258] mb-1">
-                    Subtitle (Georgian)
-                  </label>
+                  <label className="block text-xs font-bold text-muted mb-1">ქვესათაური ქართულად *</label>
                   <input
                     type="text"
                     value={form.subtitleKa}
                     onChange={(e) => setForm((f) => ({ ...f, subtitleKa: e.target.value }))}
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3.5 py-2 text-sm"
+                    className="w-full rounded-xl border border-ink/15 px-3.5 py-2 text-sm"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#6B6258] mb-1">Country (EN)</label>
+                  <label className="block text-xs font-bold text-muted mb-1">ქვეყანა (EN)</label>
                   <input
                     type="text"
                     value={form.countryEn}
                     onChange={(e) => setForm((f) => ({ ...f, countryEn: e.target.value }))}
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#6B6258] mb-1">City (EN)</label>
+                  <label className="block text-xs font-bold text-muted mb-1">ქალაქი (EN)</label>
                   <input
                     type="text"
                     value={form.destinationCityEn}
                     onChange={(e) => setForm((f) => ({ ...f, destinationCityEn: e.target.value }))}
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-sm"
                   />
                 </div>
+                <label className="text-xs font-bold text-muted">
+                  ქვეყანა (KA)
+                  <input
+                    type="text"
+                    value={form.countryKa}
+                    onChange={(e) => setForm((f) => ({ ...f, countryKa: e.target.value }))}
+                    className="mt-1 w-full rounded-xl border border-ink/15 px-3 py-2 text-sm font-normal text-ink"
+                  />
+                </label>
+                <label className="text-xs font-bold text-muted">
+                  ქალაქი (KA)
+                  <input
+                    type="text"
+                    value={form.destinationCityKa}
+                    onChange={(e) => setForm((f) => ({ ...f, destinationCityKa: e.target.value }))}
+                    className="mt-1 w-full rounded-xl border border-ink/15 px-3 py-2 text-sm font-normal text-ink"
+                  />
+                </label>
+                <label className="text-xs font-bold text-muted">
+                  განედი
+                  <input
+                    type="number"
+                    step="any"
+                    min="-90"
+                    max="90"
+                    value={form.lat}
+                    onChange={(e) => setForm((f) => ({ ...f, lat: e.target.value }))}
+                    className="mt-1 w-full rounded-xl border border-ink/15 px-3 py-2 text-sm font-normal text-ink"
+                  />
+                </label>
+                <label className="text-xs font-bold text-muted">
+                  გრძედი
+                  <input
+                    type="number"
+                    step="any"
+                    min="-180"
+                    max="180"
+                    value={form.lng}
+                    onChange={(e) => setForm((f) => ({ ...f, lng: e.target.value }))}
+                    className="mt-1 w-full rounded-xl border border-ink/15 px-3 py-2 text-sm font-normal text-ink"
+                  />
+                </label>
                 <div>
-                  <label className="block text-xs font-bold text-[#6B6258] mb-1">Days</label>
+                  <label className="block text-xs font-bold text-muted mb-1">დღე</label>
                   <input
                     type="number"
                     value={form.days}
                     onChange={(e) => setForm((f) => ({ ...f, days: Number(e.target.value) }))}
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#6B6258] mb-1">Nights</label>
+                  <label className="block text-xs font-bold text-muted mb-1">ღამე</label>
                   <input
                     type="number"
                     value={form.nights}
                     onChange={(e) => setForm((f) => ({ ...f, nights: Number(e.target.value) }))}
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-sm"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#6B6258] mb-1">Meal Plan</label>
+                  <label className="block text-xs font-bold text-muted mb-1">კვება</label>
                   <select
                     value={form.mealPlan}
                     onChange={(e) => setForm((f) => ({ ...f, mealPlan: e.target.value as MealPlan }))}
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3 py-2 text-sm bg-white"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-sm bg-white"
                   >
                     {["RO", "BB", "HB", "AI", "UAL"].map((m) => (
                       <option key={m} value={m}>
@@ -381,11 +405,11 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#6B6258] mb-1">Stars</label>
+                  <label className="block text-xs font-bold text-muted mb-1">ვარსკვლავები</label>
                   <select
                     value={form.hotelStars}
                     onChange={(e) => setForm((f) => ({ ...f, hotelStars: Number(e.target.value) }))}
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3 py-2 text-sm bg-white"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-sm bg-white"
                   >
                     {[3, 4, 5].map((s) => (
                       <option key={s} value={s}>
@@ -395,40 +419,40 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#6B6258] mb-1">Booking ★</label>
+                  <label className="block text-xs font-bold text-muted mb-1">Booking-ის რეიტინგი</label>
                   <input
                     type="number"
                     step="0.1"
                     value={form.bookingRating}
                     onChange={(e) => setForm((f) => ({ ...f, bookingRating: Number(e.target.value) }))}
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#6B6258] mb-1">Category</label>
+                  <label className="block text-xs font-bold text-muted mb-1">კატეგორია</label>
                   <select
                     value={form.category}
                     onChange={(e) => setForm((f) => ({ ...f, category: e.target.value as TourCategory }))}
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3 py-2 text-xs bg-white"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-xs bg-white"
                   >
-                    <option value="euro-city-break">Euro City-Break</option>
-                    <option value="multi-city">Multi-City Rail</option>
-                    <option value="beach-all-inclusive">Beach All-Inclusive</option>
-                    <option value="family-magic">Family Magic</option>
-                    <option value="seasonal-carnival">Seasonal Carnival</option>
+                    <option value="euro-city-break">ევროპის ქალაქები</option>
+                    <option value="multi-city">რამდენიმე ქალაქი</option>
+                    <option value="beach-all-inclusive">ზღვისპირა დასვენება</option>
+                    <option value="family-magic">ოჯახური დასვენება</option>
+                    <option value="seasonal-carnival">კარნავალი</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#6B6258] mb-1">Status</label>
+                  <label className="block text-xs font-bold text-muted mb-1">სტატუსი</label>
                   <select
                     value={form.status}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, status: e.target.value as "published" | "draft" }))
                     }
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3 py-2 text-sm bg-white"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-sm bg-white"
                   >
-                    <option value="published">Published</option>
-                    <option value="draft">Draft</option>
+                    <option value="published">გამოქვეყნებული</option>
+                    <option value="draft">მონახაზი</option>
                   </select>
                 </div>
               </div>
@@ -439,10 +463,10 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
                     key={ap}
                     type="button"
                     onClick={() => toggleAirport(ap)}
-                    className={`px-3 py-1.5 rounded-full font-mono text-xs font-bold border cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer ${
                       form.departureAirports.includes(ap)
-                        ? "bg-[#1A1816] text-white border-[#1A1816]"
-                        : "bg-white text-[#6B6258] border-[#1A1816]/15"
+                        ? "bg-ink text-white border-ink"
+                        : "bg-white text-muted border-ink/15"
                     }`}
                   >
                     {ap}
@@ -450,25 +474,23 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
                 ))}
                 {(
                   [
-                    { key: "isFourFriendsDeal", label: "4 Friends Deal" },
-                    { key: "isFamilySpecial", label: "Family 2+2" },
-                    { key: "isAdultsOnly", label: "Adults-Only" },
-                    { key: "isFlashDeal", label: "Flash Deal" },
-                    { key: "isMultiCity", label: "Multi-City" },
-                    { key: "featuredInPortal", label: "Feature in 3D Portal" },
+                    { key: "isFourFriendsDeal", label: "ოთხი მეგობარი" },
+                    { key: "isFamilySpecial", label: "ოჯახი 2+2" },
+                    { key: "isAdultsOnly", label: "მხოლოდ ზრდასრულებისთვის" },
+                    { key: "isFlashDeal", label: "სპეციალური ფასი" },
+                    { key: "isMultiCity", label: "რამდენიმე ქალაქი" },
+                    { key: "featuredInPortal", label: "მთავარ გვერდზე ჩვენება" },
                   ] as const
                 ).map((flag) => (
                   <label
                     key={flag.key}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1A1816] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink cursor-pointer"
                   >
                     <input
                       type="checkbox"
                       checked={form[flag.key]}
-                      onChange={(e) =>
-                        setForm((f) => ({ ...f, [flag.key]: e.target.checked }))
-                      }
-                      className="accent-[#DF5A38]"
+                      onChange={(e) => setForm((f) => ({ ...f, [flag.key]: e.target.checked }))}
+                      className="accent-accent"
                     />
                     <span>{flag.label}</span>
                   </label>
@@ -477,25 +499,21 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-[#6B6258] mb-1">
-                    Description (EN)
-                  </label>
+                  <label className="block text-xs font-bold text-muted mb-1">აღწერა ინგლისურად</label>
                   <textarea
                     rows={3}
                     value={form.descriptionEn}
                     onChange={(e) => setForm((f) => ({ ...f, descriptionEn: e.target.value }))}
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3 py-2 text-xs"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#6B6258] mb-1">
-                    Description (KA)
-                  </label>
+                  <label className="block text-xs font-bold text-muted mb-1">აღწერა ქართულად</label>
                   <textarea
                     rows={3}
                     value={form.descriptionKa}
                     onChange={(e) => setForm((f) => ({ ...f, descriptionKa: e.target.value }))}
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3 py-2 text-xs"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-xs"
                   />
                 </div>
               </div>
@@ -505,23 +523,19 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
           {/* TAB 2: PRICING & MONTHLY LADDER */}
           {activeTab === "pricing" && (
             <div className="space-y-5">
-              <div className="rounded-2xl bg-[#F6F2EB] p-4 border border-[#1A1816]/10 grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+              <div className="rounded-2xl bg-soft p-4 border border-ink/10 grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
                 <div>
-                  <label className="block text-xs font-bold text-[#6B6258] mb-1">
-                    Operator Net Price (₾)
-                  </label>
+                  <label className="block text-xs font-bold text-muted mb-1">თვითღირებულება (₾)</label>
                   <input
                     type="number"
                     value={form.baseOperatorPriceGel}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, baseOperatorPriceGel: Number(e.target.value) }))
-                    }
-                    className="w-full rounded-xl border border-[#1A1816]/15 bg-white px-3 py-2 font-mono text-sm font-bold"
+                    onChange={(e) => setForm((f) => ({ ...f, baseOperatorPriceGel: Number(e.target.value) }))}
+                    className="w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm font-bold"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#DF5A38] mb-1">
-                    Bodiala Markup: +{form.markupGel}₾ ({marginPct}% margin)
+                  <label className="block text-xs font-bold text-accent mb-1">
+                    ფასნამატი +{form.markupGel}₾ ({marginPct}% მარჟა)
                   </label>
                   <input
                     type="range"
@@ -529,17 +543,13 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
                     max={1500}
                     step={10}
                     value={form.markupGel}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, markupGel: Number(e.target.value) }))
-                    }
-                    className="w-full accent-[#DF5A38] cursor-pointer"
+                    onChange={(e) => setForm((f) => ({ ...f, markupGel: Number(e.target.value) }))}
+                    className="w-full accent-accent cursor-pointer"
                   />
                 </div>
                 <div className="text-right">
-                  <div className="font-mono text-[10px] uppercase text-[#6B6258]">
-                    PUBLIC PRICE / PERSON
-                  </div>
-                  <div className="font-mono text-2xl font-extrabold text-[#1A1816]">
+                  <div className="text-xs text-muted">ფასი ერთ ადამიანზე</div>
+                  <div className="text-2xl font-extrabold text-ink">
                     {computedPerPerson.toLocaleString()} ₾
                   </div>
                 </div>
@@ -547,68 +557,58 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
 
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#6B6258] mb-1">
-                    Old Flash Price (₾)
-                  </label>
+                  <label className="block text-xs font-bold text-muted mb-1">ძველი ფასი (₾)</label>
                   <input
                     type="number"
                     value={form.oldPriceGel ?? ""}
-                    placeholder="Optional"
+                    placeholder="არასავალდებულო"
                     onChange={(e) =>
                       setForm((f) => ({
                         ...f,
                         oldPriceGel: e.target.value ? Number(e.target.value) : null,
                       }))
                     }
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3 py-2 font-mono text-xs"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#6B6258] mb-1">
-                    Solo Total (₾)
-                  </label>
+                  <label className="block text-xs font-bold text-muted mb-1">ერთი ადამიანი (₾)</label>
                   <input
                     type="number"
                     value={form.soloGel || ""}
                     placeholder={String(Math.round(computedPerPerson * 1.36))}
                     onChange={(e) => setForm((f) => ({ ...f, soloGel: Number(e.target.value) }))}
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3 py-2 font-mono text-xs"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#6B6258] mb-1">
-                    2 Adults Total (₾)
-                  </label>
+                  <label className="block text-xs font-bold text-muted mb-1">ორი ზრდასრული (₾)</label>
                   <input
                     type="number"
                     value={form.pairGel || ""}
                     placeholder={String(computedPerPerson * 2)}
                     onChange={(e) => setForm((f) => ({ ...f, pairGel: Number(e.target.value) }))}
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3 py-2 font-mono text-xs"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#6B6258] mb-1">
-                    4 Friends Total (₾)
-                  </label>
+                  <label className="block text-xs font-bold text-muted mb-1">ოთხი მეგობარი (₾)</label>
                   <input
                     type="number"
                     value={form.friends4Gel || ""}
                     placeholder={String(computedPerPerson * 4)}
                     onChange={(e) => setForm((f) => ({ ...f, friends4Gel: Number(e.target.value) }))}
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3 py-2 font-mono text-xs"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#6B6258] mb-1">
-                    Family 2+2 Total (₾)
-                  </label>
+                  <label className="block text-xs font-bold text-muted mb-1">ოჯახი 2+2 (₾)</label>
                   <input
                     type="number"
                     value={form.familyGel || ""}
                     placeholder={String(computedPerPerson * 4)}
                     onChange={(e) => setForm((f) => ({ ...f, familyGel: Number(e.target.value) }))}
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3 py-2 font-mono text-xs"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-xs"
                   />
                 </div>
               </div>
@@ -616,9 +616,7 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
               {/* Monthly Price Ladder */}
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#1A1816]">
-                    Monthly Seasonal Price Ladder
-                  </span>
+                  <span className="text-xs font-bold text-ink">ფასები თვეების მიხედვით</span>
                   <button
                     type="button"
                     onClick={() =>
@@ -635,10 +633,10 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
                         ],
                       }))
                     }
-                    className="inline-flex items-center gap-1 rounded-full bg-[#F6F2EB] px-3 py-1 text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-full bg-soft px-3 py-1 text-xs font-semibold cursor-pointer"
                   >
                     <Plus className="w-3 h-3" />
-                    <span>Add Month</span>
+                    <span>თვის დამატება</span>
                   </button>
                 </div>
 
@@ -646,31 +644,31 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
                   <div key={idx} className="grid grid-cols-12 gap-2 items-center">
                     <input
                       type="text"
-                      placeholder="Label EN (e.g. April)"
+                      placeholder="თვე (EN)"
                       value={mp.labelEn}
                       onChange={(e) =>
                         setForm((f) => ({
                           ...f,
                           monthlyPrices: f.monthlyPrices.map((x, i) =>
-                            i === idx ? { ...x, labelEn: e.target.value, month: e.target.value } : x
+                            i === idx ? { ...x, labelEn: e.target.value, month: e.target.value } : x,
                           ),
                         }))
                       }
-                      className="col-span-4 rounded-lg border border-[#1A1816]/15 px-2.5 py-1.5 text-xs"
+                      className="col-span-4 rounded-lg border border-ink/15 px-2.5 py-1.5 text-xs"
                     />
                     <input
                       type="text"
-                      placeholder="Label KA (აპრილი)"
+                      placeholder="თვე (KA)"
                       value={mp.labelKa}
                       onChange={(e) =>
                         setForm((f) => ({
                           ...f,
                           monthlyPrices: f.monthlyPrices.map((x, i) =>
-                            i === idx ? { ...x, labelKa: e.target.value } : x
+                            i === idx ? { ...x, labelKa: e.target.value } : x,
                           ),
                         }))
                       }
-                      className="col-span-4 rounded-lg border border-[#1A1816]/15 px-2.5 py-1.5 text-xs"
+                      className="col-span-4 rounded-lg border border-ink/15 px-2.5 py-1.5 text-xs"
                     />
                     <input
                       type="number"
@@ -679,11 +677,11 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
                         setForm((f) => ({
                           ...f,
                           monthlyPrices: f.monthlyPrices.map((x, i) =>
-                            i === idx ? { ...x, priceGel: Number(e.target.value) } : x
+                            i === idx ? { ...x, priceGel: Number(e.target.value) } : x,
                           ),
                         }))
                       }
-                      className="col-span-3 rounded-lg border border-[#1A1816]/15 px-2.5 py-1.5 font-mono text-xs"
+                      className="col-span-3 rounded-lg border border-ink/15 px-2.5 py-1.5 text-xs"
                     />
                     <button
                       type="button"
@@ -708,9 +706,7 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
             <div className="space-y-6">
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#1A1816]">
-                    Multi-City Route Stops
-                  </span>
+                  <span className="text-xs font-bold text-ink">მარშრუტის ქალაქები</span>
                   <button
                     type="button"
                     onClick={() =>
@@ -728,45 +724,42 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
                         ],
                       }))
                     }
-                    className="inline-flex items-center gap-1 rounded-full bg-[#F6F2EB] px-3 py-1 text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-full bg-soft px-3 py-1 text-xs font-semibold cursor-pointer"
                   >
                     <Plus className="w-3 h-3" />
-                    <span>Add City Stop</span>
+                    <span>ქალაქის დამატება</span>
                   </button>
                 </div>
 
                 {form.multiCityStops.map((stop, idx) => (
-                  <div
-                    key={idx}
-                    className="rounded-xl bg-[#F6F2EB]/60 p-3 grid grid-cols-12 gap-2 items-center"
-                  >
+                  <div key={idx} className="rounded-xl bg-soft/60 p-3 grid grid-cols-12 gap-2 items-center">
                     <input
                       type="text"
-                      placeholder="City EN"
+                      placeholder="ქალაქი (EN)"
                       value={stop.cityEn}
                       onChange={(e) =>
                         setForm((f) => ({
                           ...f,
                           multiCityStops: f.multiCityStops.map((s, i) =>
-                            i === idx ? { ...s, cityEn: e.target.value } : s
+                            i === idx ? { ...s, cityEn: e.target.value } : s,
                           ),
                         }))
                       }
-                      className="col-span-3 rounded-lg bg-white border border-[#1A1816]/12 px-2.5 py-1.5 text-xs"
+                      className="col-span-3 rounded-lg bg-white border border-ink/12 px-2.5 py-1.5 text-xs"
                     />
                     <input
                       type="text"
-                      placeholder="Hotel Name"
+                      placeholder="სასტუმროს სახელი"
                       value={stop.hotelName}
                       onChange={(e) =>
                         setForm((f) => ({
                           ...f,
                           multiCityStops: f.multiCityStops.map((s, i) =>
-                            i === idx ? { ...s, hotelName: e.target.value } : s
+                            i === idx ? { ...s, hotelName: e.target.value } : s,
                           ),
                         }))
                       }
-                      className="col-span-5 rounded-lg bg-white border border-[#1A1816]/12 px-2.5 py-1.5 text-xs"
+                      className="col-span-5 rounded-lg bg-white border border-ink/12 px-2.5 py-1.5 text-xs"
                     />
                     <input
                       type="number"
@@ -775,11 +768,11 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
                         setForm((f) => ({
                           ...f,
                           multiCityStops: f.multiCityStops.map((s, i) =>
-                            i === idx ? { ...s, nights: Number(e.target.value) } : s
+                            i === idx ? { ...s, nights: Number(e.target.value) } : s,
                           ),
                         }))
                       }
-                      className="col-span-2 rounded-lg bg-white border border-[#1A1816]/12 px-2.5 py-1.5 font-mono text-xs"
+                      className="col-span-2 rounded-lg bg-white border border-ink/12 px-2.5 py-1.5 text-xs"
                     />
                     <button
                       type="button"
@@ -797,11 +790,9 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
                 ))}
               </div>
 
-              <div className="space-y-2.5 pt-4 border-t border-[#1A1816]/10">
+              <div className="space-y-2.5 pt-4 border-t border-ink/10">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#1A1816]">
-                    Hotel Tiers (e.g. Economy vs Comfort)
-                  </span>
+                  <span className="text-xs font-bold text-ink">სასტუმროს კატეგორიები</span>
                   <button
                     type="button"
                     onClick={() =>
@@ -821,45 +812,45 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
                         ],
                       }))
                     }
-                    className="inline-flex items-center gap-1 rounded-full bg-[#F6F2EB] px-3 py-1 text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-full bg-soft px-3 py-1 text-xs font-semibold cursor-pointer"
                   >
                     <Plus className="w-3 h-3" />
-                    <span>Add Tier</span>
+                    <span>კატეგორიის დამატება</span>
                   </button>
                 </div>
 
                 {form.hotelTiers.map((tier, idx) => (
                   <div
                     key={tier.id + idx}
-                    className="rounded-xl bg-[#F6F2EB]/60 p-3 grid grid-cols-12 gap-2 items-center"
+                    className="rounded-xl bg-soft/60 p-3 grid grid-cols-12 gap-2 items-center"
                   >
                     <input
                       type="text"
-                      placeholder="Tier Full Name"
+                      placeholder="კატეგორიის სახელი"
                       value={tier.name}
                       onChange={(e) =>
                         setForm((f) => ({
                           ...f,
                           hotelTiers: f.hotelTiers.map((t, i) =>
-                            i === idx ? { ...t, name: e.target.value } : t
+                            i === idx ? { ...t, name: e.target.value } : t,
                           ),
                         }))
                       }
-                      className="col-span-5 rounded-lg bg-white border border-[#1A1816]/12 px-2.5 py-1.5 text-xs"
+                      className="col-span-5 rounded-lg bg-white border border-ink/12 px-2.5 py-1.5 text-xs"
                     />
                     <input
                       type="text"
-                      placeholder="Label (Economy/Comfort)"
+                      placeholder="სახელი ინგლისურად"
                       value={tier.labelEn}
                       onChange={(e) =>
                         setForm((f) => ({
                           ...f,
                           hotelTiers: f.hotelTiers.map((t, i) =>
-                            i === idx ? { ...t, labelEn: e.target.value, labelKa: e.target.value } : t
+                            i === idx ? { ...t, labelEn: e.target.value, labelKa: e.target.value } : t,
                           ),
                         }))
                       }
-                      className="col-span-3 rounded-lg bg-white border border-[#1A1816]/12 px-2.5 py-1.5 text-xs"
+                      className="col-span-3 rounded-lg bg-white border border-ink/12 px-2.5 py-1.5 text-xs"
                     />
                     <input
                       type="number"
@@ -869,11 +860,11 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
                         setForm((f) => ({
                           ...f,
                           hotelTiers: f.hotelTiers.map((t, i) =>
-                            i === idx ? { ...t, priceDeltaGel: Number(e.target.value) } : t
+                            i === idx ? { ...t, priceDeltaGel: Number(e.target.value) } : t,
                           ),
                         }))
                       }
-                      className="col-span-2 rounded-lg bg-white border border-[#1A1816]/12 px-2.5 py-1.5 font-mono text-xs"
+                      className="col-span-2 rounded-lg bg-white border border-ink/12 px-2.5 py-1.5 text-xs"
                     />
                     <button
                       type="button"
@@ -898,62 +889,58 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
             <div className="space-y-5">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#6B6258] mb-1">Route</label>
+                  <label className="block text-xs font-bold text-muted mb-1">მარშრუტი</label>
                   <input
                     type="text"
                     value={form.outboundRoute}
                     onChange={(e) => setForm((f) => ({ ...f, outboundRoute: e.target.value }))}
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3 py-2 font-mono text-xs"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#6B6258] mb-1">Airline</label>
+                  <label className="block text-xs font-bold text-muted mb-1">ავიაკომპანია</label>
                   <input
                     type="text"
                     value={form.airline}
                     onChange={(e) => setForm((f) => ({ ...f, airline: e.target.value }))}
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3 py-2 text-xs"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#6B6258] mb-1">Checked (kg)</label>
+                  <label className="block text-xs font-bold text-muted mb-1">ჩასაბარებელი ბარგი (კგ)</label>
                   <input
                     type="number"
                     value={form.checkedKg}
                     onChange={(e) => setForm((f) => ({ ...f, checkedKg: Number(e.target.value) }))}
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3 py-2 font-mono text-xs"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#6B6258] mb-1">Cabin (kg)</label>
+                  <label className="block text-xs font-bold text-muted mb-1">ხელბარგი (კგ)</label>
                   <input
                     type="number"
                     value={form.carryOnKg}
                     onChange={(e) => setForm((f) => ({ ...f, carryOnKg: Number(e.target.value) }))}
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3 py-2 font-mono text-xs"
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-xs"
                   />
                 </div>
               </div>
 
               {/* Real Image Upload Dropzone */}
-              <div className="rounded-2xl border-2 border-dashed border-[#DF5A38]/40 bg-[#FAF7F2] p-5">
+              <div className="rounded-2xl border-2 border-dashed border-accent/40 bg-[#FAF7F2] p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#DF5A38]/12 text-[#DF5A38]">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/12 text-accent">
                       <Upload className="w-5 h-5" />
                     </span>
                     <div>
-                      <div className="text-xs font-bold text-[#1A1816]">
-                        Upload Custom Tour Photos (JPG, PNG, WebP, AVIF)
-                      </div>
-                      <div className="text-[11px] text-[#6B6258]">
-                        Saved locally on server & served fast via Bodiala CDN
-                      </div>
+                      <div className="text-xs font-bold text-ink">ტურის ფოტოები (JPG, PNG, WebP, AVIF)</div>
+                      <div className="text-xs text-muted">ფოტოები ინახება სერვერზე</div>
                     </div>
                   </div>
-                  <label className="inline-flex items-center gap-2 rounded-full bg-[#1A1816] hover:bg-[#DF5A38] text-white px-4 py-2 text-xs font-semibold cursor-pointer transition-colors">
+                  <label className="inline-flex items-center gap-2 rounded-full bg-ink hover:bg-accent text-white px-4 py-2 text-xs font-semibold cursor-pointer transition-colors">
                     <ImagePlus className="w-3.5 h-3.5" />
-                    <span>{uploading ? "Uploading..." : "Choose Files"}</span>
+                    <span>{uploading ? "იტვირთება…" : "ფაილების არჩევა"}</span>
                     <input
                       type="file"
                       multiple
@@ -971,13 +958,13 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
                     <div
                       key={img + idx}
                       className={`relative w-20 h-20 rounded-xl overflow-hidden border-2 ${
-                        idx === 0 ? "border-[#DF5A38]" : "border-white"
+                        idx === 0 ? "border-accent" : "border-white"
                       }`}
                     >
                       <img src={img} alt="" className="w-full h-full object-cover" />
                       {idx === 0 && (
-                        <span className="absolute bottom-1 left-1 rounded bg-[#DF5A38] text-white px-1.5 py-0.5 font-mono text-[8px] font-bold">
-                          COVER
+                        <span className="absolute bottom-1 left-1 rounded bg-accent text-white px-1.5 py-0.5 text-[8px] font-bold">
+                          მთავარი
                         </span>
                       )}
                       {idx > 0 && (
@@ -989,9 +976,9 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
                               images: [img, ...f.images.filter((_, i) => i !== idx)],
                             }))
                           }
-                          className="absolute bottom-1 left-1 rounded bg-black/70 text-white px-1.5 py-0.5 font-mono text-[8px] cursor-pointer"
+                          className="absolute bottom-1 left-1 rounded bg-black/70 text-white px-1.5 py-0.5 text-[8px] cursor-pointer"
                         >
-                          Make Cover
+                          მთავარ ფოტოდ არჩევა
                         </button>
                       )}
                       {form.images.length > 1 && (
@@ -1012,14 +999,14 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
                   ))}
                 </div>
 
-                {/* Add URL or Preset */}
+                {/* ბმულის დამატება or Preset */}
                 <div className="mt-3 flex gap-2">
                   <input
                     type="text"
                     value={newImgInput}
                     onChange={(e) => setNewImgInput(e.target.value)}
-                    placeholder="Or paste external image URL..."
-                    className="flex-1 rounded-xl border border-[#1A1816]/15 bg-white px-3 py-1.5 font-mono text-xs"
+                    placeholder="ან ჩასვი ფოტოს ბმული"
+                    className="flex-1 rounded-xl border border-ink/15 bg-white px-3 py-1.5 text-xs"
                   />
                   <button
                     type="button"
@@ -1028,9 +1015,9 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
                       setForm((f) => ({ ...f, images: [newImgInput.trim(), ...f.images] }));
                       setNewImgInput("");
                     }}
-                    className="rounded-xl bg-white border border-[#1A1816]/15 px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                    className="rounded-xl bg-white border border-ink/15 px-3 py-1.5 text-xs font-semibold cursor-pointer"
                   >
-                    Add URL
+                    ბმულის დამატება
                   </button>
                 </div>
 
@@ -1045,7 +1032,7 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
                           images: [preset, ...f.images.filter((x) => x !== preset)],
                         }))
                       }
-                      className="px-2 py-0.5 rounded-md text-[10px] font-mono bg-white text-[#6B6258] hover:text-[#DF5A38] border border-[#1A1816]/8 cursor-pointer"
+                      className="px-2 py-0.5 rounded-md text-xs bg-white text-muted hover:text-accent border border-ink/8 cursor-pointer"
                     >
                       + {preset.split("/").pop()?.replace(".jpg", "")}
                     </button>
@@ -1055,49 +1042,45 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-[#6B6258] mb-1">
-                    Inclusions (EN · 1 per line)
+                  <label className="block text-xs font-bold text-muted mb-1">
+                    ფასში შედის (EN, თითო პუნქტი ახალ ხაზზე)
                   </label>
                   <textarea
                     rows={3}
                     value={form.inclusionsTextEn}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, inclusionsTextEn: e.target.value }))
-                    }
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3 py-2 text-xs"
+                    onChange={(e) => setForm((f) => ({ ...f, inclusionsTextEn: e.target.value }))}
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#6B6258] mb-1">
-                    Inclusions (KA · 1 per line)
+                  <label className="block text-xs font-bold text-muted mb-1">
+                    ფასში შედის (KA, თითო პუნქტი ახალ ხაზზე)
                   </label>
                   <textarea
                     rows={3}
                     value={form.inclusionsTextKa}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, inclusionsTextKa: e.target.value }))
-                    }
-                    className="w-full rounded-xl border border-[#1A1816]/15 px-3 py-2 text-xs"
+                    onChange={(e) => setForm((f) => ({ ...f, inclusionsTextKa: e.target.value }))}
+                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-xs"
                   />
                 </div>
               </div>
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#1A1816]/10">
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-ink/10">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full bg-[#F6F2EB] px-5 py-2.5 text-xs font-semibold text-[#1A1816] cursor-pointer"
+              className="rounded-full bg-soft px-5 py-2.5 text-xs font-semibold text-ink cursor-pointer"
             >
-              Cancel
+              გაუქმება
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-full bg-[#DF5A38] hover:bg-[#c84a29] text-white px-6 py-2.5 text-xs font-semibold shadow-sm cursor-pointer"
+              className="rounded-full bg-accent hover:bg-accent-deep text-white px-6 py-2.5 text-xs font-semibold shadow-sm cursor-pointer"
             >
-              {saving ? "Saving..." : isNew ? "Publish Tour" : "Save Changes"}
+              {saving ? "ინახება…" : isNew ? "ტურის შენახვა" : "შენახვა"}
             </button>
           </div>
         </form>

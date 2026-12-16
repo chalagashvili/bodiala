@@ -5,7 +5,7 @@ import {
   verifyCredentials,
 } from "@/lib/auth";
 
-export const POST: APIRoute = async ({ request, cookies }) => {
+export const POST: APIRoute = async ({ request, cookies, url }) => {
   try {
     const body = (await request.json()) as { email?: string; password?: string };
     const email = String(body.email || "");
@@ -21,6 +21,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     const token = createSessionToken(email);
     cookies.set(ADMIN_COOKIE_NAME, token, {
       httpOnly: true,
+      secure: url.protocol === "https:",
       sameSite: "lax",
       path: "/",
       maxAge: 60 * 60 * 24 * 7,

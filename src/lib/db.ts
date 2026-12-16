@@ -61,14 +61,45 @@ function getDb(): DatabaseSyncLike {
 
   dbInstance = db;
   seedIfEmpty(db);
+  refreshSeedCopy(db);
   return db;
+}
+
+// Apply copy edits to the original demo rows only. Admin edits change updatedAt.
+function refreshSeedCopy(db: DatabaseSyncLike): void {
+  db.prepare(
+    `UPDATE settings SET payload=json_set(payload,'$.sloganKa',?)
+    WHERE key='agency' AND json_extract(payload,'$.sloganKa')=?`,
+  ).run(DEFAULT_SETTINGS.sloganKa, "ტურისტული, რომელსაც არ სძინავს");
+  const updateTour = db.prepare(`UPDATE tours SET payload = json_set(payload,
+      '$.titleKa', ?, '$.subtitleKa', ?, '$.descriptionKa', ?, '$.inclusionsKa', json(?),
+      '$.hotelTiers', json(?), '$.monthlyPrices', json(?), '$.images', json(?))
+    WHERE id = ? AND updated_at = ? AND json_extract(payload,'$.descriptionKa') <> ?`);
+  for (const t of SEED_TOURS) {
+    updateTour.run(
+      t.titleKa,
+      t.subtitleKa,
+      t.descriptionKa,
+      JSON.stringify(t.inclusionsKa),
+      JSON.stringify(t.hotelTiers),
+      JSON.stringify(t.monthlyPrices),
+      JSON.stringify(t.images),
+      t.id,
+      t.updatedAt,
+      t.descriptionKa,
+    );
+  }
+  const updatePhoto =
+    db.prepare(`UPDATE daily_photos SET payload=json_set(payload,'$.titleKa',?,'$.captionKa',?)
+    WHERE id=? AND created_at=? AND json_extract(payload,'$.captionKa') <> ?`);
+  for (const p of SEED_DAILY_PHOTOS) updatePhoto.run(p.titleKa, p.captionKa, p.id, p.createdAt, p.captionKa);
 }
 
 function seedIfEmpty(db: DatabaseSyncLike): void {
   const tourCountRow = db.prepare("SELECT COUNT(*) as cnt FROM tours").get();
   if (!tourCountRow || Number(tourCountRow.cnt) === 0) {
     const insertTour = db.prepare(
-      "INSERT INTO tours (id, slug, status, portal_order, featured_in_portal, payload, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+      "INSERT INTO tours (id, slug, status, portal_order, featured_in_portal, payload, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
     );
     for (const tour of SEED_TOURS) {
       insertTour.run(
@@ -79,16 +110,14 @@ function seedIfEmpty(db: DatabaseSyncLike): void {
         tour.featuredInPortal ? 1 : 0,
         JSON.stringify(tour),
         tour.createdAt,
-        tour.updatedAt
+        tour.updatedAt,
       );
     }
   }
 
   const photoCountRow = db.prepare("SELECT COUNT(*) as cnt FROM daily_photos").get();
   if (!photoCountRow || Number(photoCountRow.cnt) === 0) {
-    const insertPhoto = db.prepare(
-      "INSERT INTO daily_photos (id, payload, created_at) VALUES (?, ?, ?)"
-    );
+    const insertPhoto = db.prepare("INSERT INTO daily_photos (id, payload, created_at) VALUES (?, ?, ?)");
     for (const photo of SEED_DAILY_PHOTOS) {
       insertPhoto.run(photo.id, JSON.stringify(photo), photo.createdAt);
     }
@@ -96,9 +125,7 @@ function seedIfEmpty(db: DatabaseSyncLike): void {
 
   const leadCountRow = db.prepare("SELECT COUNT(*) as cnt FROM leads").get();
   if (!leadCountRow || Number(leadCountRow.cnt) === 0) {
-    const insertLead = db.prepare(
-      "INSERT INTO leads (id, status, payload, created_at) VALUES (?, ?, ?, ?)"
-    );
+    const insertLead = db.prepare("INSERT INTO leads (id, status, payload, created_at) VALUES (?, ?, ?, ?)");
     for (const lead of SEED_LEADS) {
       insertLead.run(lead.id, lead.status, JSON.stringify(lead), lead.createdAt);
     }
@@ -107,7 +134,7 @@ function seedIfEmpty(db: DatabaseSyncLike): void {
   const settingsRow = db.prepare("SELECT payload FROM settings WHERE key = 'agency'").get();
   if (!settingsRow) {
     db.prepare("INSERT INTO settings (key, payload) VALUES ('agency', ?)").run(
-      JSON.stringify(DEFAULT_SETTINGS)
+      JSON.stringify(DEFAULT_SETTINGS),
     );
   }
 }
@@ -149,7 +176,7 @@ export function createTour(tour: Tour): Tour {
     updatedAt: now,
   };
   db.prepare(
-    "INSERT INTO tours (id, slug, status, portal_order, featured_in_portal, payload, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+    "INSERT INTO tours (id, slug, status, portal_order, featured_in_portal, payload, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
   ).run(
     record.id,
     record.slug,
@@ -158,7 +185,7 @@ export function createTour(tour: Tour): Tour {
     record.featuredInPortal ? 1 : 0,
     JSON.stringify(record),
     record.createdAt,
-    record.updatedAt
+    record.updatedAt,
   );
   return record;
 }
@@ -174,7 +201,7 @@ export function updateTour(id: string, patch: Partial<Tour>): Tour | null {
   };
   const db = getDb();
   db.prepare(
-    "UPDATE tours SET slug = ?, status = ?, portal_order = ?, featured_in_portal = ?, payload = ?, updated_at = ? WHERE id = ?"
+    "UPDATE tours SET slug = ?, status = ?, portal_order = ?, featured_in_portal = ?, payload = ?, updated_at = ? WHERE id = ?",
   ).run(
     updated.slug,
     updated.status,
@@ -182,7 +209,7 @@ export function updateTour(id: string, patch: Partial<Tour>): Tour | null {
     updated.featuredInPortal ? 1 : 0,
     JSON.stringify(updated),
     updated.updatedAt,
-    id
+    id,
   );
   return updated;
 }
@@ -199,7 +226,9 @@ export function getLeads(): Lead[] {
   return rows.map((r) => JSON.parse(String(r.payload)) as Lead);
 }
 
-export function createLead(lead: Omit<Lead, "id" | "createdAt" | "status"> & { status?: Lead["status"] }): Lead {
+export function createLead(
+  lead: Omit<Lead, "id" | "createdAt" | "status"> & { status?: Lead["status"] },
+): Lead {
   const db = getDb();
   const now = new Date().toISOString();
   const record: Lead = {
@@ -212,7 +241,7 @@ export function createLead(lead: Omit<Lead, "id" | "createdAt" | "status"> & { s
     record.id,
     record.status,
     JSON.stringify(record),
-    record.createdAt
+    record.createdAt,
   );
   return record;
 }
@@ -226,7 +255,7 @@ export function updateLead(id: string, patch: Partial<Lead>): Lead | null {
   db.prepare("UPDATE leads SET status = ?, payload = ? WHERE id = ?").run(
     updated.status,
     JSON.stringify(updated),
-    id
+    id,
   );
   return updated;
 }
@@ -243,9 +272,7 @@ export function getDailyPhotos(): DailyPhoto[] {
   return rows.map((r) => JSON.parse(String(r.payload)) as DailyPhoto);
 }
 
-export function createDailyPhoto(
-  photo: Omit<DailyPhoto, "id" | "createdAt">
-): DailyPhoto {
+export function createDailyPhoto(photo: Omit<DailyPhoto, "id" | "createdAt">): DailyPhoto {
   const db = getDb();
   const now = new Date().toISOString();
   const record: DailyPhoto = {
@@ -256,7 +283,7 @@ export function createDailyPhoto(
   db.prepare("INSERT INTO daily_photos (id, payload, created_at) VALUES (?, ?, ?)").run(
     record.id,
     JSON.stringify(record),
-    record.createdAt
+    record.createdAt,
   );
   return record;
 }
@@ -278,7 +305,23 @@ export function updateSettings(patch: Partial<AgencySettings>): AgencySettings {
   const updated: AgencySettings = { ...current, ...patch };
   const db = getDb();
   db.prepare("INSERT OR REPLACE INTO settings (key, payload) VALUES ('agency', ?)").run(
-    JSON.stringify(updated)
+    JSON.stringify(updated),
   );
   return updated;
+}
+
+// Use these projections on every public server-rendered page and JSON endpoint.
+function publicTour({ baseOperatorPriceGel, markupGel, novatourSessionId, ...tour }: Tour) {
+  return tour;
+}
+export function getPublicTours() {
+  return getTours().map(publicTour);
+}
+export function getPublicTourBySlug(slug: string) {
+  const tour = getTourBySlug(slug);
+  return tour && publicTour(tour);
+}
+export function getPublicSettings() {
+  const { defaultMarkupGel, ...settings } = getSettings();
+  return settings;
 }

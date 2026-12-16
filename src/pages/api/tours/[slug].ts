@@ -1,9 +1,9 @@
 import type { APIRoute } from "astro";
-import { getTourBySlug } from "@/lib/db";
+import { getPublicTourBySlug } from "@/lib/db";
 
 export const GET: APIRoute = async ({ params }) => {
   const slug = params.slug || "";
-  const tour = getTourBySlug(slug, false);
+  const tour = getPublicTourBySlug(slug);
   if (!tour) {
     return new Response(JSON.stringify({ error: "Tour not found" }), {
       status: 404,

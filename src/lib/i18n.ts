@@ -1,68 +1,79 @@
-import type { AppLanguage } from "@/lib/clientStore";
+import type { AppLanguage } from "./clientStore";
+import type { MealPlan, PublicTour as Tour, TravelerMode } from "@/types/tour";
 
-export const UI_COPY = {
+export const groupNames = {
+  ka: { solo: "1 მგზავრი", pair: "2 მგზავრი", friends4: "4 მეგობარი", family2plus2: "2 უფროსი და 2 ბავშვი" },
   en: {
-    navPortal: "01 Portal",
-    navExplore: "02 AI Explore",
-    navMultiCity: "03 Multi-City",
-    navDailyPhoto: "04 Daily Photo",
-    navAdmin: "Admin",
-    liveBadge: "24/7 LIVE · TBILISI",
-    exploreBtn: "Explore Tours",
-    heroLine1: "ROAM THE",
-    heroLine2: "SUNLIT WORLD",
-    heroKicker: "THE AGENCY THAT NEVER SLEEPS · FROM GEORGIA TO THE WORLD",
-    heroSearchCta: "Curate",
-    portalEyebrow: "KINETIC PORTAL · 3D FLY-THROUGH",
-    portalScrollLabel: "SCROLL TO FLY THROUGH",
-    portalCta: "Explore This Journey",
-    globeTitle: "Live Departure Telemetry",
-    globeSubtitle: "Click any departure row on Bodiala's mechanical Solari board to orient our 3D globe and lock fares from Tbilisi or Kutaisi.",
-    multiCityEyebrow: "CURATED RAIL & COACH LOOKBOOK",
-    multiCityTitle: "Multi-City European Editions",
-    friendsEyebrow: "4 FRIENDS & FAMILY 2+2 CALCULATOR",
-    friendsTitle: "Travel Together, Unlock Group Rates",
-    dailyEyebrow: "#დღისფოტობოდიალასგან · DAILY POSTCARD DECK",
-    dailyTitle: "Captured From Our Travelers' Roads",
-    viewItinerary: "View Itinerary",
-    perPerson: "/ person",
-    totalGroup: "total",
-    curateBtn: "Curate",
-    askMariami: "Ask Mariami on WhatsApp",
-    compareSelected: "Compare",
+    solo: "1 traveler",
+    pair: "2 travelers",
+    friends4: "4 friends",
+    family2plus2: "2 adults and 2 children",
   },
-  ka: {
-    navPortal: "01 პორტალი",
-    navExplore: "02 AI ძიება",
-    navMultiCity: "03 ევროპა",
-    navDailyPhoto: "04 დღის ფოტო",
-    navAdmin: "ადმინი",
-    liveBadge: "24/7 ლაივი · თბილისი",
-    exploreBtn: "ყველა ტური",
-    heroLine1: "იბოდიალე",
-    heroLine2: "მზიან სამყაროში",
-    heroKicker: "ტურისტული, რომელსაც არ სძინავს · საქართველოდან მსოფლიოში",
-    heroSearchCta: "შერჩევა",
-    portalEyebrow: "კინეტიკური პორტალი · 3D მოგზაურობა",
-    portalScrollLabel: "ჩასქროლე პორტალში",
-    portalCta: "იხილე საგზური",
-    globeTitle: "გაფრენების ლაივ ტელემეტრია",
-    globeSubtitle: "აირჩიე მიმართულება აეროპორტის ტაბლოზე თბილისიდან (TBS) ან ქუთაისიდან (KUT) — 3D გლობუსი ავტომატურად მოძებნის მარშრუტს.",
-    multiCityEyebrow: "მატარებლით და ავტობუსით · ლუქბუქი",
-    multiCityTitle: "ევროპის მულტი-ქალაქების ტურები",
-    friendsEyebrow: "4 მეგობრისა და ოჯახის (2+2) კალკულატორი",
-    friendsTitle: "ერთად მოგზაურობა ბევრად იაფია",
-    dailyEyebrow: "#დღისფოტობოდიალასგან · დღის ფოტოების კოლექცია",
-    dailyTitle: "მსოფლიოს ფერადი კუთხეები ბოდიალასგან",
-    viewItinerary: "დეტალურად",
-    perPerson: "/ 1 ადამიანი",
-    totalGroup: "ჯამური ფასი",
-    curateBtn: "მოძებნე",
-    askMariami: "მიწერე მარიამს WhatsApp-ში",
-    compareSelected: "შედარება",
-  },
-} as const;
+} satisfies Record<AppLanguage, Record<TravelerMode, string>>;
 
-export function t(lang: AppLanguage) {
-  return UI_COPY[lang];
+export const meals = {
+  ka: {
+    RO: "კვების გარეშე",
+    BB: "საუზმე",
+    HB: "ორჯერადი კვება",
+    AI: "ყველაფერი შედის",
+    UAL: "ულტრა ოლ ინკლუზივი",
+  },
+  en: { RO: "Room only", BB: "Breakfast", HB: "Half board", AI: "All inclusive", UAL: "Ultra all inclusive" },
+} satisfies Record<AppLanguage, Record<MealPlan, string>>;
+
+export const airports = {
+  ka: { TBS: "თბილისი", KUT: "ქუთაისი", ALL: "ყველა" },
+  en: { TBS: "Tbilisi", KUT: "Kutaisi", ALL: "All" },
+};
+
+export function duration(tour: Tour, lang: AppLanguage) {
+  const { days, nights } = tour;
+  return lang === "ka"
+    ? `${days} დღე · ${nights} ღამე`
+    : `${days} day${days === 1 ? "" : "s"} · ${nights} night${nights === 1 ? "" : "s"}`;
+}
+
+export function origin(tour: Tour, lang: AppLanguage) {
+  const both = tour.departureAirports.length > 1;
+  const tbs = tour.departureAirports.includes("TBS");
+  if (lang === "ka") return both ? "თბილისიდან ან ქუთაისიდან" : tbs ? "თბილისიდან" : "ქუთაისიდან";
+  return both ? "From Tbilisi or Kutaisi" : tbs ? "From Tbilisi" : "From Kutaisi";
+}
+
+export const cover = (tour: Tour) => tour.images[0] || "/images/lake-como.webp";
+
+export const months = {
+  ka: [
+    "იანვარი",
+    "თებერვალი",
+    "მარტი",
+    "აპრილი",
+    "მაისი",
+    "ივნისი",
+    "ივლისი",
+    "აგვისტო",
+    "სექტემბერი",
+    "ოქტომბერი",
+    "ნოემბერი",
+    "დეკემბერი",
+  ],
+  en: [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ],
+};
+export function monthLabel(key: string, lang: AppLanguage) {
+  const [y, m] = key.split("-");
+  return months[lang][Number(m) - 1] ? `${months[lang][Number(m) - 1]} ${y}` : key;
 }

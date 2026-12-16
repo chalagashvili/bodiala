@@ -10,15 +10,12 @@ const isAuthenticated = Boolean(session);
 const tours = isAuthenticated ? getTours({ includeDrafts: true }) : [];
 const leads = isAuthenticated ? getLeads() : [];
 const photos = isAuthenticated ? getDailyPhotos() : [];
-const settings = getSettings();
+const settings = isAuthenticated ? getSettings() : null;
+Astro.response.headers.set("Cache-Control", "private, no-store");
 ---
 
-<BaseLayout
-  title="Bodiala Agency Studio | Admin Panel"
-  enableSmoothScroll={false}
-  showNavbar={false}
-  currentPath="/admin"
->
+<BaseLayout title="ბოდიალა | მართვის პანელი">
+  <div class="admin">
   <AdminStudio
     client:load
     initialAuthenticated={isAuthenticated}
@@ -28,4 +25,5 @@ const settings = getSettings();
     initialPhotos={photos}
     initialSettings={settings}
   />
+  </div>
 </BaseLayout>

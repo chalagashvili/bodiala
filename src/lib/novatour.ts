@@ -25,7 +25,7 @@ export function decodeNovatourUrl(rawUrl: string): NovatourDecodedLink {
     queryToken = q.split("#")[0].trim();
   }
   if (!queryToken) {
-    throw new Error("Missing compressed Novatour query string.");
+    throw new Error("Novatour-ის ბმულს ძიების პარამეტრები აკლია.");
   }
 
   const candidates = [
@@ -41,7 +41,7 @@ export function decodeNovatourUrl(rawUrl: string): NovatourDecodedLink {
     }
   }
 
-  throw new Error("Could not decode Novatour research link parameters.");
+  throw new Error("Novatour-ის ბმულის წაკითხვა ვერ მოხერხდა.");
 }
 
 function mapHotelStars(hotelClass?: number): number {
@@ -59,6 +59,20 @@ function mapMealPlan(code?: string): MealPlan {
   if (upper === "BB") return "BB";
   return "RO";
 }
+
+// Airport positions are a fallback only when the operator omits hotel coordinates.
+const destinations: Record<string, [string, number, number]> = {
+  SSH: ["შარმ-ელ-შეიხი", 27.98, 34.39],
+  HRG: ["ჰურგადა", 27.18, 33.8],
+  AYT: ["ანტალია", 36.9, 30.8],
+  BJV: ["ბოდრუმი", 37.25, 27.66],
+  DLM: ["დალამანი", 36.71, 28.79],
+  DXB: ["დუბაი", 25.25, 55.36],
+  AUH: ["აბუ-დაბი", 24.43, 54.65],
+  LCA: ["ლარნაკა", 34.88, 33.62],
+  ATH: ["ათენი", 37.94, 23.94],
+  MLE: ["მალე", 4.19, 73.53],
+};
 
 function mapCountry(countryCode?: string): { en: string; ka: string } {
   switch ((countryCode || "").toUpperCase()) {
@@ -130,139 +144,24 @@ export async function importNovatourSession(options: {
         prices = pricesJson.Prices;
         liveFetched = true;
       } else {
-        notice =
-          "Novatour session returned 0 active rows (sessions expire after ~48h); generated editable template from decoded SessionId.";
+        notice = "შეთავაზება აღარ არის აქტიური. ჩასვი ძიების ახალი ბმული.";
       }
     }
   } catch {
-    notice =
-      "Could not reach asp.novatour.ge live endpoint; generated editable template from decoded Novatour link.";
+    notice = "Novatour-თან დაკავშირება ვერ მოხერხდა. სცადე მოგვიანებით.";
   }
 
   const adults = Number(priceRequest?.Adults ?? 2) || 2;
 
-  if (prices.length === 0) {
-    const searchedHotels = (priceRequest?.SearchedHotels as Array<{ HotelName?: string }>) || [];
-    const hotelName = searchedHotels[0]?.HotelName || `Novatour Session #${sessionId}`;
-    const netGel = 5771;
-    const markup =
-      options.markupMode === "percent"
-        ? Math.round((netGel * options.markupGel) / 100)
-        : options.markupGel;
-    const pairTotal = netGel + markup;
-    const perPerson = Math.round(pairTotal / adults);
-    const oldPriceGel =
-      options.oldPriceDiscountPct && options.oldPriceDiscountPct > 0
-        ? Math.round(perPerson / (1 - options.oldPriceDiscountPct / 100))
-        : null;
-
-    return [
-      {
-        sessionId,
-        agencyId,
-        liveFetched: false,
-        notice,
-        tourDraft: {
-          id: `tour-nova-${sessionId}`,
-          slug: `novatour-${sessionId}-${hotelName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
-          titleEn: hotelName,
-          titleKa: `${hotelName} · Novatour საგზური`,
-          subtitleEn: `Imported from Novatour Session #${sessionId}`,
-          subtitleKa: `იმპორტირებული Novatour სესიიდან #${sessionId}`,
-          descriptionEn: `Certified Novatour operator package for ${adults} adults with flights, hotel, transfer and insurance.`,
-          descriptionKa: `ნოვატურის სერტიფიცირებული ტურპაკეტი ${adults} უფროსზე — ავიაბილეთებით, სასტუმროთი, ტრანსფერით და დაზღვევით.`,
-          category: "beach-all-inclusive",
-          countryEn: "Egypt",
-          countryKa: "ეგვიპტე",
-          destinationCityEn: "Sharm El Sheikh",
-          destinationCityKa: "შარმ-ელ-შეიხი",
-          lat: 27.9744,
-          lng: 34.4222,
-          departureAirports: ["TBS"],
-          days: Number(priceRequest?.DurationMin ?? 7),
-          nights: Math.max(1, Number(priceRequest?.DurationMin ?? 7) - 1),
-          mealPlan: "AI",
-          hotelStars: 5,
-          bookingRating: 9.2,
-          bookingReviewCount: 1200,
-          bookingUrl: "https://www.booking.com",
-          baseOperatorPriceGel: netGel,
-          markupGel: markup,
-          pricePerPersonGel: perPerson,
-          oldPriceGel,
-          groupPricing: {
-            solo: Math.round(perPerson * 1.35),
-            pair: pairTotal,
-            friends4: pairTotal * 2,
-            family2plus2: pairTotal * 2,
-          },
-          monthlyPrices: [],
-          hotelTiers: [
-            {
-              id: "nova-default",
-              name: hotelName,
-              labelEn: "Standard Package",
-              labelKa: "სტანდარტული პაკეტი",
-              stars: 5,
-              mealPlan: "AI",
-              priceDeltaGel: 0,
-            },
-          ],
-          multiCityStops: [],
-          flightInfo: {
-            airline: "Charter Airline",
-            direct: Boolean(priceRequest?.DirectOnly ?? true),
-            outboundRoute: "TBS → DEST",
-            outboundTime: "08:20 → 10:45",
-            returnTime: "03:05 → 07:20",
-            checkedKg: 20,
-            carryOnKg: 8,
-            handbagKg: 3,
-          },
-          inclusionsEn: [
-            "Round-trip flights from Tbilisi",
-            `${hotelName} accommodation`,
-            "Transfer & travel insurance",
-          ],
-          inclusionsKa: [
-            "ორმხრივი ავიაბილეთები თბილისიდან",
-            `სასტუმრო ${hotelName}`,
-            "ტრანსფერი და სამოგზაურო დაზღვევა",
-          ],
-          exclusionsEn: ["Personal expenses"],
-          exclusionsKa: ["პირადი ხარჯები"],
-          images: ["/images/tours/sharm-baron-palms.jpg"],
-          tags: ["Novatour Import", "All-Inclusive"],
-          flags: {
-            isFourFriendsDeal: false,
-            isAdultsOnly: Boolean(priceRequest?.OnlyAdults),
-            isFamilySpecial: false,
-            isFlashDeal: Boolean(options.isFlashDeal),
-            transferIncluded: Boolean(priceRequest?.Transfer ?? true),
-            insuranceIncluded: Boolean(priceRequest?.Insurance ?? true),
-            parkTicketIncluded: false,
-            isMultiCity: false,
-          },
-          seatsLeft: 8,
-          featuredInPortal: Boolean(options.autoFeatureInPortal),
-          portalOrder: options.autoFeatureInPortal ? 2 : 20,
-          status: "published",
-          source: "novatour",
-          novatourSessionId: String(sessionId),
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        },
-      },
-    ];
-  }
+  // An expired session must never publish a sample hotel or a made-up price.
+  prices = prices.filter((row) => Number.isFinite(Number(row.Price)) && Number(row.Price) > 0);
+  if (!prices.length) throw new Error(notice || "Novatour-იდან აქტიური ფასი ვერ მივიღეთ. გადაამოწმე ბმული.");
 
   return prices.slice(0, 16).map((row, idx) => {
     const hotelName = String(row.HotelName || `Resort #${idx + 1}`);
-    const netGel = Math.round(Number(row.Price || 3000));
+    const netGel = Math.round(Number(row.Price));
     const markup =
-      options.markupMode === "percent"
-        ? Math.round((netGel * options.markupGel) / 100)
-        : options.markupGel;
+      options.markupMode === "percent" ? Math.round((netGel * options.markupGel) / 100) : options.markupGel;
     const totalPairGel = netGel + markup;
     const perPerson = Math.round(totalPairGel / Math.max(1, adults));
     const oldPriceGel =
@@ -275,11 +174,13 @@ export async function importNovatourSession(options: {
     const cityName = String(row.CityName || country.en);
     const depAirport: DepartureAirport =
       String(row.OutboundCityCode || "TBS").toUpperCase() === "KUT" ? "KUT" : "TBS";
-    const arrCode = String(row.ArrivalCityCode || "DEST");
+    const arrCode = String(row.ArrivalCityCode || "DEST").toUpperCase();
+    const destination = destinations[arrCode];
+    const cityKa = /[ა-ჰ]/.test(cityName) ? cityName : destination?.[0] || cityName;
+    const hasCoords =
+      !!row.Lat && !!row.Lng && Math.abs(Number(row.Lat)) <= 90 && Math.abs(Number(row.Lng)) <= 180;
     const thumbs = Array.isArray(row.Thumbnails)
-      ? row.Thumbnails
-          .slice(0, 12)
-          .map((t) => `https://novatour.ge/images/hotelpics/${String(t)}`)
+      ? row.Thumbnails.slice(0, 12).map((t) => `https://novatour.ge/images/hotelpics/${String(t)}`)
       : ["/images/tours/sharm-baron-palms.jpg"];
 
     const depLug = (row.DepartureLuggage as Record<string, number> | undefined) || {};
@@ -312,16 +213,16 @@ export async function importNovatourSession(options: {
         titleEn: `${hotelName} ${stars}★`,
         titleKa: `${hotelName} ${stars}★`,
         subtitleEn: `${cityName} · ${mealPlan} · Booking ${rating.toFixed(1)}★ · Direct ${depAirport} → ${arrCode}`,
-        subtitleKa: `${cityName} · ${mealPlan} · Booking ${rating.toFixed(1)}★ · ${depAirport} → ${arrCode}`,
-        descriptionEn: `Live Novatour certified package for ${hotelName} (${String(row.RoomName || "Standard Room")}) departing ${depAirport} on ${String(row.HotelCheckIn || "upcoming date")}. Includes ${checkedKg}+${carryOnKg}kg luggage, transfer & travel insurance.`,
-        descriptionKa: `ნოვატურის ლაივ სესიიდან იმპორტირებული საგზური: ${hotelName} (${String(row.RoomName || "სტანდარტული ნომერი")}), გაფრენა ${depAirport}-დან (${String(row.HotelCheckIn || "")}). შედის ${checkedKg}+${carryOnKg}კგ ბარგი, ტრანსფერი და დაზღვევა.`,
+        subtitleKa: `${cityKa} · ${mealPlan} · Booking ${rating.toFixed(1)}★ · ${depAirport} → ${arrCode}`,
+        descriptionEn: `${nights} nights at ${hotelName} with flights from ${depAirport}. Includes ${checkedKg} kg checked baggage and ${carryOnKg} kg cabin baggage.`,
+        descriptionKa: `${nights} ღამე სასტუმროში ${hotelName}. გაფრენა ${depAirport === "TBS" ? "თბილისიდან" : "ქუთაისიდან"}. ფასში შედის ${checkedKg} კგ ჩასაბარებელი ბარგი და ${carryOnKg} კგ ხელბარგი.`,
         category: "beach-all-inclusive",
         countryEn: country.en,
         countryKa: country.ka,
         destinationCityEn: cityName,
-        destinationCityKa: cityName,
-        lat: Number(row.Lat || 27.9744),
-        lng: Number(row.Lng || 34.4222),
+        destinationCityKa: cityKa,
+        lat: hasCoords ? Number(row.Lat) : (destination?.[1] ?? 0),
+        lng: hasCoords ? Number(row.Lng) : (destination?.[2] ?? 0),
         departureAirports: [depAirport],
         days,
         nights,
@@ -363,7 +264,7 @@ export async function importNovatourSession(options: {
         multiCityStops: [
           {
             cityEn: cityName,
-            cityKa: cityName,
+            cityKa,
             nights,
             hotelName: `${hotelName} ${stars}★`,
             bookingUrl: String(row.Bc || ""),
@@ -391,7 +292,7 @@ export async function importNovatourSession(options: {
           `პირდაპირი ფრენა ${depAirport} → ${arrCode}`,
           `${nights} ღამე ${hotelName} ${stars}★`,
           `კვება: ${String(row.Catering || mealPlan)}`,
-          `ბარგი: ${checkedKg}კგ + ${carryOnKg}კგ`,
+          `ბარგი: ${checkedKg} კგ + ${carryOnKg} კგ`,
           ...(services.Transfer ? ["ორმხრივი ტრანსფერი"] : []),
           ...(services.Insurance ? ["სამოგზაურო დაზღვევა"] : []),
         ],

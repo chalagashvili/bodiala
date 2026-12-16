@@ -1,17 +1,39 @@
+import { months, meals } from "./i18n";
 import type {
   AiScoredTour,
   AiSearchResponse,
   DepartureAirport,
   MealPlan,
   ParsedIntent,
-  Tour,
+  PublicTour as Tour,
   TravelerMode,
 } from "@/types/tour";
 
 const DESTINATION_MAP: Array<{ canonical: string; patterns: RegExp[] }> = [
-  { canonical: "Italy", patterns: [/ital/i, /იტალი/, /rome/i, /რომ/, /venice/i, /ვენეც/, /florence/i, /ფლორენც/, /milan/i, /მილან/, /como/i, /კომო/, /verona/i, /ვერონ/] },
+  {
+    canonical: "Italy",
+    patterns: [
+      /ital/i,
+      /იტალი/,
+      /rome/i,
+      /რომი|რომში|რომის|რომიდან/,
+      /venice/i,
+      /ვენეც/,
+      /florence/i,
+      /ფლორენც/,
+      /milan/i,
+      /მილან/,
+      /como/i,
+      /კომო/,
+      /verona/i,
+      /ვერონ/,
+    ],
+  },
   { canonical: "France", patterns: [/franc/i, /paris/i, /პარიზ/, /disneyland/i, /დისნე/, /საფრანგეთ/] },
-  { canonical: "Egypt", patterns: [/egypt/i, /ეგვიპტ/, /sharm/i, /შარმ/, /hurghada/i, /ჰურგად/, /red sea/i, /წითელი ზღვ/] },
+  {
+    canonical: "Egypt",
+    patterns: [/egypt/i, /ეგვიპტ/, /sharm/i, /შარმ/, /hurghada/i, /ჰურგად/, /red sea/i, /წითელი ზღვ/],
+  },
   { canonical: "Turkey", patterns: [/turk/i, /თურქ/, /antaly/i, /ანტალ/, /bodrum/i, /ბოდრუმ/, /topkapi/i] },
   { canonical: "Spain", patterns: [/spain/i, /ესპან/, /barcelona/i, /ბარსელონ/, /madrid/i, /მადრიდ/] },
   { canonical: "Austria", patterns: [/austria/i, /ავსტრ/, /vienna/i, /ვენა/, /ვენის/, /ვენაში/] },
@@ -23,7 +45,7 @@ const DESTINATION_MAP: Array<{ canonical: string; patterns: RegExp[] }> = [
 const MONTH_MAP: Array<{ monthPrefix: string; label: string; patterns: RegExp[] }> = [
   { monthPrefix: "-01", label: "January", patterns: [/jan/i, /იანვ/] },
   { monthPrefix: "-02", label: "February", patterns: [/feb/i, /თებერვ/] },
-  { monthPrefix: "-03", label: "March", patterns: [/mar(ch)?\b/i, /მარტ/] },
+  { monthPrefix: "-03", label: "March", patterns: [/\bmar(ch)?\b/i, /მარტი|მარტშ|მარტს/] },
   { monthPrefix: "-04", label: "April", patterns: [/apr/i, /აპრილ/] },
   { monthPrefix: "-05", label: "May", patterns: [/\bmay\b/i, /მაის/] },
   { monthPrefix: "-06", label: "June", patterns: [/jun/i, /ივნის/] },
@@ -32,11 +54,11 @@ const MONTH_MAP: Array<{ monthPrefix: string; label: string; patterns: RegExp[] 
 ];
 
 function extractLocalIntent(query: string): ParsedIntent {
-  const q = query.trim();
+  const q = query.trim().replace(/(\d)[\s\u00a0](?=\d{3}\b)/g, "$1");
 
-  const destinations = DESTINATION_MAP.filter((d) =>
-    d.patterns.some((p) => p.test(q))
-  ).map((d) => d.canonical);
+  const destinations = DESTINATION_MAP.filter((d) => d.patterns.some((p) => p.test(q))).map(
+    (d) => d.canonical,
+  );
 
   // Extract budget in GEL (e.g. "under 1300", "1500 ლარამდე", "max 6500", "1,300₾")
   let maxBudgetGel: number | null = null;
@@ -72,8 +94,8 @@ function extractLocalIntent(query: string): ParsedIntent {
   else if (/breakfast|\bbb\b|საუზმ/i.test(q)) mealPlan = "BB";
 
   let minStars: number | null = null;
-  if (/5\s*(?:\*|star|ვარსკვლ)|luxury|ლუქს|პრემიუმ/i.test(q)) minStars = 5;
-  else if (/4\s*(?:\*|star|ვარსკვლ)|comfort|კომფორტ/i.test(q)) minStars = 4;
+  if (/5\s*(?:★|\*|star|ვარსკვლ)|luxury|ლუქს|პრემიუმ/i.test(q)) minStars = 5;
+  else if (/4\s*(?:★|\*|star|ვარსკვლ)|comfort|კომფორტ/i.test(q)) minStars = 4;
 
   let durationRange: "3-4" | "5-7" | "8-9" | null = null;
   if (/(?:8|9)\s*(?:day|night|დღე|ღამ)|week\+|long/i.test(q)) durationRange = "8-9";
@@ -87,6 +109,12 @@ function extractLocalIntent(query: string): ParsedIntent {
       break;
     }
   }
+  if (!month) {
+    const index = months.en.findIndex(
+      (name, i) => q.toLowerCase().includes(name.toLowerCase()) || q.includes(months.ka[i].slice(0, -1)),
+    );
+    if (index >= 0) month = months.en[index];
+  }
   if (!month && /spring|გაზაფხულ/i.test(q)) month = "April";
   if (!month && /summer|ზაფხულ/i.test(q)) month = "June";
   if (!month && /winter|ზამთარ/i.test(q)) month = "February";
@@ -95,7 +123,7 @@ function extractLocalIntent(query: string): ParsedIntent {
   if (/beach|sea|warm|ზღვა|სანაპირო|მზე|resort|აუზ/i.test(q)) vibes.push("Beach & Sun");
   if (/adults[\s-]*only|quiet|honeymoon|თაფლობის|მხოლოდ უფროს/i.test(q)) vibes.push("Adults-Only");
   if (/romantic|რომანტ|carnival|კარნავალ/i.test(q)) vibes.push("Romantic");
-  if (/multi[\s-]*city|rail|train|მატარებ|ევროპის ტურ/i.test(q)) vibes.push("Multi-City");
+  if (/multi[\s-]*city|rail|train|მატარებ|რამდენიმე ქალაქ/i.test(q)) vibes.push("Multi-City");
   if (/cheap|budget|deal|იაფ|აქცია|ფასდაკლ/i.test(q)) vibes.push("Best Value");
   if (/family|disney|პარკ|ოჯახ|ბავშვ/i.test(q)) vibes.push("Family Magic");
 
@@ -103,18 +131,29 @@ function extractLocalIntent(query: string): ParsedIntent {
   const partsKa: string[] = [];
   if (destinations.length) {
     partsEn.push(destinations.join(", "));
-    partsKa.push(destinations.join(", "));
+    const names: Record<string, string> = {
+      Italy: "იტალია",
+      France: "საფრანგეთი",
+      Egypt: "ეგვიპტე",
+      Turkey: "თურქეთი",
+      Spain: "ესპანეთი",
+      Austria: "ავსტრია",
+      Czechia: "ჩეხეთი",
+      Hungary: "უნგრეთი",
+      Portugal: "პორტუგალია",
+    };
+    partsKa.push(destinations.map((d) => names[d] || d).join(", "));
   }
   if (travelerMode === "friends4") {
     partsEn.push("4 Friends tier");
     partsKa.push("4 მეგობრის ტარიფი");
   } else if (travelerMode === "family2plus2") {
     partsEn.push("Family 2+2");
-    partsKa.push("ოჯახური 2+2");
+    partsKa.push("2 უფროსი და 2 ბავშვი");
   }
   if (departureAirport) {
     partsEn.push(`from ${departureAirport}`);
-    partsKa.push(`${departureAirport}-დან`);
+    partsKa.push(departureAirport === "TBS" ? "თბილისიდან" : "ქუთაისიდან");
   }
   if (maxBudgetGel) {
     partsEn.push(`up to ${maxBudgetGel.toLocaleString()}₾`);
@@ -122,7 +161,7 @@ function extractLocalIntent(query: string): ParsedIntent {
   }
   if (mealPlan) {
     partsEn.push(mealPlan);
-    partsKa.push(mealPlan);
+    partsKa.push(meals.ka[mealPlan]);
   }
 
   return {
@@ -172,7 +211,7 @@ Query: ${JSON.stringify(query)}`,
           },
         }),
         signal: AbortSignal.timeout(4500),
-      }
+      },
     );
     if (!res.ok) return null;
     const json = (await res.json()) as {
@@ -186,22 +225,7 @@ Query: ${JSON.stringify(query)}`,
   }
 }
 
-export function getDisplayPriceForMode(tour: Tour, mode: TravelerMode): {
-  priceGel: number;
-  isTotalGroup: boolean;
-} {
-  if (mode === "pair") return { priceGel: tour.groupPricing.pair, isTotalGroup: true };
-  if (mode === "family2plus2") {
-    return { priceGel: tour.groupPricing.family2plus2, isTotalGroup: true };
-  }
-  if (mode === "solo") return { priceGel: tour.groupPricing.solo, isTotalGroup: false };
-  return { priceGel: tour.pricePerPersonGel, isTotalGroup: false };
-}
-
-export async function runAiTourSearch(
-  query: string,
-  tours: Tour[]
-): Promise<AiSearchResponse> {
+export async function runAiTourSearch(query: string, tours: Tour[]): Promise<AiSearchResponse> {
   const localIntent = extractLocalIntent(query);
   const geminiIntent = await tryGeminiIntent(query);
   const parsedIntent = geminiIntent ?? localIntent;
@@ -209,7 +233,28 @@ export async function runAiTourSearch(
 
   const qLower = query.toLowerCase();
 
-  const scored: AiScoredTour[] = tours.map((tour) => {
+  const candidates = tours.filter((tour) => {
+    const haystack = [
+      tour.countryEn,
+      tour.countryKa,
+      tour.destinationCityEn,
+      tour.destinationCityKa,
+      tour.titleEn,
+      tour.titleKa,
+    ]
+      .join(" ")
+      .toLowerCase();
+    if (
+      parsedIntent.destinations.length &&
+      !parsedIntent.destinations.some((d) => haystack.includes(d.toLowerCase()))
+    )
+      return false;
+    if (parsedIntent.travelerMode === "family2plus2" && tour.flags.isAdultsOnly) return false;
+    if (parsedIntent.vibes.includes("Beach & Sun") && tour.category !== "beach-all-inclusive") return false;
+    if (parsedIntent.vibes.includes("Multi-City") && !tour.flags.isMultiCity) return false;
+    return true;
+  });
+  const scored: AiScoredTour[] = candidates.map((tour) => {
     let score = 58;
     const reasonsEn: string[] = [];
     const reasonsKa: string[] = [];
@@ -217,9 +262,7 @@ export async function runAiTourSearch(
     // Destination match
     if (parsedIntent.destinations.length > 0) {
       const destText = `${tour.countryEn} ${tour.destinationCityEn} ${tour.titleEn}`.toLowerCase();
-      const matched = parsedIntent.destinations.some((d) =>
-        destText.includes(d.toLowerCase())
-      );
+      const matched = parsedIntent.destinations.some((d) => destText.includes(d.toLowerCase()));
       if (matched) {
         score += 24;
         reasonsEn.push(tour.countryEn);
@@ -249,7 +292,7 @@ export async function runAiTourSearch(
     if (parsedIntent.travelerMode === "family2plus2" && tour.flags.isFamilySpecial) {
       score += 14;
       reasonsEn.push("Family 2+2 Rate");
-      reasonsKa.push("საოჯახო 2+2 ტარიფი");
+      reasonsKa.push("საოჯახო ტარიფი");
     }
     if (parsedIntent.travelerMode === "pair" && tour.flags.isAdultsOnly) {
       score += 8;
@@ -313,12 +356,12 @@ export async function runAiTourSearch(
       if (vibe === "Adults-Only" && tour.flags.isAdultsOnly) {
         score += 12;
         reasonsEn.push("Adults-Only");
-        reasonsKa.push("Adults-Only");
+        reasonsKa.push("მხოლოდ ზრდასრულებისთვის");
       }
       if (vibe === "Multi-City" && tour.flags.isMultiCity) {
         score += 12;
         reasonsEn.push("Multi-City");
-        reasonsKa.push("მულტი-ქალაქი");
+        reasonsKa.push("რამდენიმე ქალაქი");
       }
       if (vibe === "Family Magic" && tour.flags.parkTicketIncluded) {
         score += 14;
@@ -328,12 +371,13 @@ export async function runAiTourSearch(
     }
 
     // Direct text bonus
-    const haystack = `${tour.titleEn} ${tour.titleKa} ${tour.tags.join(" ")} ${tour.destinationCityEn} ${tour.destinationCityKa}`.toLowerCase();
+    const haystack =
+      `${tour.titleEn} ${tour.titleKa} ${tour.tags.join(" ")} ${tour.destinationCityEn} ${tour.destinationCityKa}`.toLowerCase();
     for (const token of qLower.split(/\s+/).filter((t) => t.length > 2)) {
       if (haystack.includes(token)) score += 3;
     }
 
-    const clamped = Math.max(48, Math.min(99, Math.round(score)));
+    const clamped = Math.max(0, Math.min(99, Math.round(score)));
     return {
       tour,
       matchScore: clamped,

@@ -1,410 +1,331 @@
-import { useEffect, useRef, useState } from "react";
-import * as THREE from "three";
-import { ArrowUpRight, Plane, Radio } from "lucide-react";
-import type { AgencySettings, Tour } from "@/types/tour";
-import { formatMoney, useClientPrefs } from "@/lib/clientStore";
-import { t } from "@/lib/i18n";
+import { useEffect, useRef, useState, useId } from "react";
+import { geoDistance, geoGraticule10, geoInterpolate, geoOrthographic, geoPath } from "d3-geo";
+import { feature, mesh } from "topojson-client";
+import type { Topology, GeometryCollection } from "topojson-specification";
+import atlas from "world-atlas/countries-110m.json";
+import { ArrowUpRight, LocateFixed, MoveHorizontal, Plane } from "lucide-react";
+import type {
+  PublicSettings as AgencySettings,
+  PublicTour as Tour,
+  TravelerMode,
+  DepartureAirport,
+} from "@/types/tour";
+import { formatMoney, useClientPrefs, type PreferredAirport } from "@/lib/clientStore";
+import { quote } from "@/lib/pricing";
+import { airports, cover, duration } from "@/lib/i18n";
 
-interface FlightGlobeDepartureBoardProps {
-  tours: Tour[];
-  settings: AgencySettings;
-}
+type Point = [number, number];
+const hubs: Record<DepartureAirport, Point> = { KUT: [42.4826, 42.1767], TBS: [44.9547, 41.6692] };
+const world = atlas as unknown as Topology<{
+  land: GeometryCollection<{}>;
+  countries: GeometryCollection<{}>;
+}>;
+const land = feature(world, world.objects.land);
+const borders = mesh(world, world.objects.countries, (a, b) => a !== b);
+const grid = geoGraticule10();
+const radius = 231;
+const projection = (center: Point) =>
+  geoOrthographic().scale(radius).translate([240, 240]).rotate([-center[0], -center[1]]).precision(0.45);
+const limit = (lat: number) => Math.max(-85, Math.min(85, lat));
+const wrap = (lon: number) => ((((lon + 180) % 360) + 360) % 360) - 180;
 
-const TBILISI_COORDS = { lat: 41.6692, lng: 44.9547 };
+function Globe({ tour, airport, selection }: { tour: Tour; airport: DepartureAirport; selection: number }) {
+  const { lang } = useClientPrefs();
+  const ka = lang === "ka";
+  const uid = useId().replace(/:/g, "");
+  const start = hubs[airport];
+  const valid =
+    Number.isFinite(tour.lng) &&
+    Math.abs(tour.lng) <= 180 &&
+    Number.isFinite(tour.lat) &&
+    Math.abs(tour.lat) <= 90 &&
+    !!(tour.lng || tour.lat);
+  const end: Point = valid ? [tour.lng, tour.lat] : start;
+  const center = geoInterpolate(start, end)(0.5);
+  const svg = useRef<SVGSVGElement>(null);
+  const current = useRef(center);
+  const drag = useRef<{ x: number; y: number; center: Point; pointer: number } | null>(null);
+  const frame = useRef(0);
+  const [reset, setReset] = useState(0);
+  const paths = useRef<{ grid: string; land: string; borders: string } | null>(null);
+  if (!paths.current) {
+    const path = geoPath(projection(center));
+    paths.current = { grid: path(grid)!, land: path(land)!, borders: path(borders)! };
+  }
 
-function latLngToVec3(lat: number, lng: number, radius: number): THREE.Vector3 {
-  const phi = (90 - lat) * (Math.PI / 180);
-  const theta = (lng + 180) * (Math.PI / 180);
-  return new THREE.Vector3(
-    -radius * Math.sin(phi) * Math.cos(theta),
-    radius * Math.cos(phi),
-    radius * Math.sin(phi) * Math.sin(theta)
+  // Project only while moving. The static SVG remains visible without WebGL or a running animation loop.
+  function draw(at: Point) {
+    const el = svg.current;
+    if (!el) return;
+    current.current = at;
+    const project = projection(at);
+    const path = geoPath(project);
+    for (const [name, shape] of [
+      ["grid", grid],
+      ["land", land],
+      ["borders", borders],
+    ] as const)
+      el.querySelector(`[data-geo="${name}"]`)?.setAttribute("d", path(shape) || "");
+    const route = el.querySelector<SVGGElement>("[data-route]")!;
+    const visible = valid && [start, end].every((p) => geoDistance(at, p) < Math.PI / 2);
+    route.style.visibility = visible ? "visible" : "hidden";
+    if (!visible) return;
+    const [ax, ay] = project(start)!;
+    const [bx, by] = project(end)!;
+    const cx = (ax + bx) / 2,
+      cy = (ay + by) / 2 - Math.min(70, Math.hypot(ax - bx, ay - by) * 0.44);
+    const line = route.querySelector("path")!;
+    line.setAttribute("d", `M${ax} ${ay} Q${cx} ${cy} ${bx} ${by}`);
+    route.querySelector("[data-start]")!.setAttribute("transform", `translate(${ax} ${ay})`);
+    route.querySelector("[data-end]")!.setAttribute("transform", `translate(${bx} ${by})`);
+    route
+      .querySelector("[data-plane]")!
+      .setAttribute(
+        "transform",
+        `translate(${cx} ${(ay + 2 * cy + by) / 4}) rotate(${(Math.atan2(by - ay, bx - ax) * 180) / Math.PI + 45})`,
+      );
+  }
+
+  useEffect(() => {
+    drag.current = null;
+    const from = current.current;
+    const delta = wrap(center[0] - from[0]);
+    const startTime = performance.now();
+    const tick = (now: number) => {
+      const p = Math.min(1, Math.max(0, (now - startTime) / 480));
+      const s = 1 - Math.pow(1 - p, 3);
+      draw([wrap(from[0] + delta * s), from[1] + (center[1] - from[1]) * s]);
+      if (p < 1) frame.current = requestAnimationFrame(tick);
+    };
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || geoDistance(from, center) < 0.001)
+      draw(center);
+    else frame.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame.current);
+  }, [tour.id, tour.lat, tour.lng, airport, selection, reset]);
+
+  const label = ka
+    ? "გლობუსის მოსაბრუნებლად გადაათრიე ან გამოიყენე ისრები"
+    : "Drag or use the arrow keys to rotate the globe";
+  return (
+    <div className="globe">
+      <svg
+        className="planet"
+        ref={svg}
+        viewBox="0 0 480 480"
+        tabIndex={0}
+        role="img"
+        aria-label={label}
+        onPointerDown={(e) => {
+          if (!e.isPrimary || e.button !== 0) return;
+          cancelAnimationFrame(frame.current);
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current = { x: e.clientX, y: e.clientY, center: current.current, pointer: e.pointerId };
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          if (!d || d.pointer !== e.pointerId) return;
+          const factor = 150 / e.currentTarget.getBoundingClientRect().width;
+          const target: Point = [
+            wrap(d.center[0] - (e.clientX - d.x) * factor),
+            limit(d.center[1] + (e.clientY - d.y) * factor),
+          ];
+          cancelAnimationFrame(frame.current);
+          frame.current = requestAnimationFrame(() => draw(target));
+        }}
+        onLostPointerCapture={() => {
+          drag.current = null;
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Home") {
+            e.preventDefault();
+            setReset((x) => x + 1);
+            return;
+          }
+          if (!["ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"].includes(e.key)) return;
+          e.preventDefault();
+          cancelAnimationFrame(frame.current);
+          const [lon, lat] = current.current;
+          draw([
+            wrap(lon + (e.key === "ArrowLeft" ? 10 : e.key === "ArrowRight" ? -10 : 0)),
+            limit(lat + (e.key === "ArrowUp" ? -10 : e.key === "ArrowDown" ? 10 : 0)),
+          ]);
+        }}
+      >
+        <defs>
+          <radialGradient id={uid + "sea"} cx=".35" cy=".27" r=".72">
+            <stop stopColor="#b4e5ea" />
+            <stop offset="1" stopColor="#469eb5" />
+          </radialGradient>
+          <radialGradient id={uid + "shade"} cx=".47" cy=".44" r=".57">
+            <stop offset=".6" stopColor="#153a51" stopOpacity="0" />
+            <stop offset=".95" stopColor="#154f66" stopOpacity=".19" />
+            <stop offset="1" stopColor="#164458" stopOpacity=".4" />
+          </radialGradient>
+        </defs>
+        <circle cx="240" cy="240" r={radius} fill={`url(#${uid}sea)`} />
+        <path
+          data-geo="grid"
+          d={paths.current.grid}
+          fill="none"
+          stroke="#fff"
+          strokeOpacity=".42"
+          strokeWidth=".7"
+        />
+        <path data-geo="land" d={paths.current.land} fill="#fff9e6" stroke="#f6f1da" strokeWidth=".65" />
+        <path data-geo="borders" d={paths.current.borders} fill="none" stroke="#a4b0a6" strokeWidth=".7" />
+        <circle cx="240" cy="240" r={radius} fill={`url(#${uid}shade)`} />
+        <g data-route="" visibility="hidden" strokeLinejoin="round">
+          <path fill="none" stroke="var(--color-accent)" strokeWidth="3" />
+          <g data-start="">
+            <circle r="6" fill="var(--color-ink)" stroke="white" strokeWidth="2" />
+            <text
+              x="10"
+              y="5"
+              fontWeight="800"
+              fontSize="15"
+              fill="var(--color-ink)"
+              stroke="white"
+              strokeWidth="4"
+              paintOrder="stroke"
+            >
+              {airport}
+            </text>
+          </g>
+          <g data-end="">
+            <circle r="12" fill="var(--color-accent)" opacity=".22" />
+            <circle r="6" fill="var(--color-accent)" stroke="white" strokeWidth="2" />
+          </g>
+          <g data-plane="">
+            <Plane
+              x="-12"
+              y="-12"
+              size={24}
+              color="var(--color-accent)"
+              fill="currentColor"
+              style={{ color: "var(--color-accent)" }}
+            />
+          </g>
+        </g>
+      </svg>
+      <div className="globe-tools">
+        <MoveHorizontal size={18} />
+        {!valid
+          ? ka
+            ? "კოორდინატები უცნობია"
+            : "Coordinates unavailable"
+          : ka
+            ? "გადაათრიე და მოაბრუნე"
+            : "Drag to rotate"}
+        <button
+          className="icon-btn"
+          aria-label={ka ? "მარშრუტზე დაბრუნება" : "Recenter route"}
+          onClick={() => setReset((n) => n + 1)}
+        >
+          <LocateFixed size={20} />
+        </button>
+      </div>
+    </div>
   );
 }
 
 export function FlightGlobeDepartureBoard({
   tours,
   settings,
-}: FlightGlobeDepartureBoardProps) {
-  const prefs = useClientPrefs();
-  const copy = t(prefs.lang);
-  const canvasHostRef = useRef<HTMLDivElement>(null);
-  const [airportFilter, setAirportFilter] = useState<"ALL" | "TBS" | "KUT">("ALL");
-  const [selectedTourId, setSelectedTourId] = useState<string>(
-    tours[0]?.id || ""
-  );
-  const [webglFallback, setWebglFallback] = useState(false);
-
-  const visibleTours = tours
-    .filter((item) =>
-      airportFilter === "ALL" ? true : item.departureAirports.includes(airportFilter)
-    )
-    .slice(0, 7);
-
-  const activeTour =
-    visibleTours.find((item) => item.id === selectedTourId) ||
-    visibleTours[0] ||
-    tours[0];
-
-  const targetRotationRef = useRef<{ lat: number; lng: number }>({
-    lat: activeTour?.lat ?? 41.9,
-    lng: activeTour?.lng ?? 18.0,
-  });
-
-  useEffect(() => {
-    if (activeTour) {
-      targetRotationRef.current = { lat: activeTour.lat, lng: activeTour.lng };
-    }
-  }, [activeTour]);
-
-  useEffect(() => {
-    const container = canvasHostRef.current;
-    if (!container || typeof window === "undefined") return;
-
-    let renderer: THREE.WebGLRenderer | null = null;
-    let rafId = 0;
-    const width = container.clientWidth || 480;
-    const height = container.clientHeight || 420;
-
-    try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    } catch {
-      setWebglFallback(true);
-      return;
-    }
-
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(width, height);
-    container.innerHTML = "";
-    container.appendChild(renderer.domElement);
-
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-    camera.position.set(0, 0.15, 3.25);
-
-    const globeGroup = new THREE.Group();
-    scene.add(globeGroup);
-
-    // Warm sunlit porcelain core sphere
-    const sphereGeo = new THREE.SphereGeometry(1, 48, 48);
-    const sphereMat = new THREE.MeshPhongMaterial({
-      color: new THREE.Color("#FBF8F2"),
-      emissive: new THREE.Color("#EFE5D4"),
-      emissiveIntensity: 0.35,
-      shininess: 22,
-    });
-    const sphereMesh = new THREE.Mesh(sphereGeo, sphereMat);
-    globeGroup.add(sphereMesh);
-
-    // Latitude / longitude architectural wireframe
-    const wireGeo = new THREE.SphereGeometry(1.004, 24, 18);
-    const wireMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color("#1C6DD0"),
-      wireframe: true,
-      transparent: true,
-      opacity: 0.14,
-    });
-    const wireMesh = new THREE.Mesh(wireGeo, wireMat);
-    globeGroup.add(wireMesh);
-
-    // Georgia Hub beacon (TBS/KUT)
-    const hubPos = latLngToVec3(TBILISI_COORDS.lat, TBILISI_COORDS.lng, 1.02);
-    const hubGeo = new THREE.SphereGeometry(0.032, 16, 16);
-    const hubMat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#1A1816") });
-    const hubMesh = new THREE.Mesh(hubGeo, hubMat);
-    hubMesh.position.copy(hubPos);
-    globeGroup.add(hubMesh);
-
-    const disposableGeos: THREE.BufferGeometry[] = [sphereGeo, wireGeo, hubGeo];
-    const disposableMats: THREE.Material[] = [sphereMat, wireMat, hubMat];
-
-    // Curved flight arcs from Georgia to every tour destination
-    const markerMeshes: Array<{ mesh: THREE.Mesh; id: string }> = [];
-    for (const tour of tours.slice(0, 10)) {
-      const destPos = latLngToVec3(tour.lat, tour.lng, 1.02);
-      const mid = hubPos.clone().add(destPos).multiplyScalar(0.5);
-      const dist = hubPos.distanceTo(destPos);
-      mid.normalize().multiplyScalar(1.02 + Math.min(0.45, dist * 0.28));
-
-      const curve = new THREE.QuadraticBezierCurve3(hubPos, mid, destPos);
-      const arcGeo = new THREE.TubeGeometry(curve, 36, 0.006, 6, false);
-      const isHighlight = tour.id === activeTour?.id;
-      const arcMat = new THREE.MeshBasicMaterial({
-        color: new THREE.Color(isHighlight ? "#DF5A38" : "#1C6DD0"),
-        transparent: true,
-        opacity: isHighlight ? 0.92 : 0.36,
-      });
-      globeGroup.add(new THREE.Mesh(arcGeo, arcMat));
-      disposableGeos.push(arcGeo);
-      disposableMats.push(arcMat);
-
-      const dotGeo = new THREE.SphereGeometry(isHighlight ? 0.03 : 0.02, 12, 12);
-      const dotMat = new THREE.MeshBasicMaterial({
-        color: new THREE.Color(isHighlight ? "#DF5A38" : "#1C6DD0"),
-      });
-      const dotMesh = new THREE.Mesh(dotGeo, dotMat);
-      dotMesh.position.copy(destPos);
-      globeGroup.add(dotMesh);
-      markerMeshes.push({ mesh: dotMesh, id: tour.id });
-      disposableGeos.push(dotGeo);
-      disposableMats.push(dotMat);
-    }
-
-    // Soft daylight illumination
-    scene.add(new THREE.AmbientLight("#FFFDF8", 1.65));
-    const dirLight = new THREE.DirectionalLight("#FFE6C7", 1.5);
-    dirLight.position.set(3, 2, 4);
-    scene.add(dirLight);
-
-    // Drag interaction + smooth camera slew
-    let isDragging = false;
-    let prevX = 0;
-    let prevY = 0;
-    let dragOffsetY = 0;
-    let dragOffsetX = 0;
-
-    const dom = renderer.domElement;
-    const onPointerDown = (e: PointerEvent) => {
-      isDragging = true;
-      prevX = e.clientX;
-      prevY = e.clientY;
-    };
-    const onPointerMove = (e: PointerEvent) => {
-      if (!isDragging) return;
-      dragOffsetY += (e.clientX - prevX) * 0.006;
-      dragOffsetX = Math.max(-0.5, Math.min(0.5, dragOffsetX + (e.clientY - prevY) * 0.005));
-      prevX = e.clientX;
-      prevY = e.clientY;
-    };
-    const onPointerUp = () => {
-      isDragging = false;
-    };
-
-    dom.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUp);
-
-    const onResize = () => {
-      if (!container || !renderer) return;
-      const w = container.clientWidth || 480;
-      const h = container.clientHeight || 420;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
-    };
-    window.addEventListener("resize", onResize);
-
-    // Orient toward Europe/Mediterranean initially
-    globeGroup.rotation.y = -2.25;
-    globeGroup.rotation.x = 0.55;
-
-    const animate = () => {
-      rafId = window.requestAnimationFrame(animate);
-      const tLat = targetRotationRef.current.lat;
-      const tLng = targetRotationRef.current.lng;
-      const midLng = (tLng + TBILISI_COORDS.lng) * 0.5;
-      const desiredY = -((midLng + 90) * (Math.PI / 180)) + dragOffsetY;
-      const desiredX = ((tLat + TBILISI_COORDS.lat) * 0.5 * (Math.PI / 180)) * 0.72 + dragOffsetX;
-
-      globeGroup.rotation.y += (desiredY - globeGroup.rotation.y) * 0.045;
-      globeGroup.rotation.x += (desiredX - globeGroup.rotation.x) * 0.045;
-      if (!isDragging) {
-        dragOffsetY += 0.0008;
-      }
-
-      renderer?.render(scene, camera);
-    };
-    animate();
-
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      dom.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("resize", onResize);
-      disposableGeos.forEach((g) => g.dispose());
-      disposableMats.forEach((m) => m.dispose());
-      renderer?.dispose();
-    };
-  }, [tours, activeTour?.id]);
-
-  const rates = { eurRate: settings.eurRate, usdRate: settings.usdRate };
-
+  filter,
+  compact = false,
+  mode = "friends4",
+  month = "",
+}: {
+  tours: Tour[];
+  settings: AgencySettings;
+  filter?: PreferredAirport;
+  compact?: boolean;
+  mode?: TravelerMode;
+  month?: string;
+}) {
+  const { lang, currency, preferredAirport } = useClientPrefs();
+  const ka = lang === "ka";
+  const [choice, setChoice] = useState<PreferredAirport>();
+  const [selected, setSelected] = useState("");
+  const [selection, setSelection] = useState(0);
+  const area = filter ?? choice ?? preferredAirport;
+  const visible = tours.filter((t) => area === "ALL" || t.departureAirports.includes(area));
+  const active = visible.find((t) => t.id === selected) || visible[0];
+  const airport = area === "ALL" ? active?.departureAirports[0] || "TBS" : area;
+  const monthFor = (t: Tour) =>
+    Math.max(
+      0,
+      t.monthlyPrices.findIndex((m) => m.month.slice(0, 7) === month),
+    );
+  if (!tours.length) return null;
   return (
-    <section className="py-20 sm:py-28 px-4">
-      <div className="mx-auto max-w-[1380px]">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
-          <div>
-            <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.18em] uppercase text-[#DF5A38]">
-              <Radio className="w-3.5 h-3.5 animate-pulse" />
-              TBS · KUT FLIGHT TELEMETRY
-            </span>
-            <h2 className="mt-2 font-serif text-[clamp(2rem,3.8vw,3.4rem)] font-semibold tracking-tight text-[#1A1816]">
-              {copy.globeTitle}
-            </h2>
-            <p className="mt-2 text-[15px] text-[#6B6258] max-w-2xl">
-              {copy.globeSubtitle}
-            </p>
-          </div>
-
-          {/* Departure Filter Pills */}
-          <div className="inline-flex items-center gap-1 rounded-full bg-white p-1.5 border border-[#1A1816]/8 shadow-modern-card self-start">
-            {(
-              [
-                { id: "ALL", label: prefs.lang === "ka" ? "ყველა აეროპორტი" : "All Departures" },
-                { id: "TBS", label: prefs.lang === "ka" ? "თბილისი (TBS)" : "Tbilisi (TBS)" },
-                { id: "KUT", label: prefs.lang === "ka" ? "ქუთაისი (KUT)" : "Kutaisi (KUT)" },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setAirportFilter(opt.id)}
-                className={`px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                  airportFilter === opt.id
-                    ? "bg-[#1A1816] text-white shadow-sm"
-                    : "text-[#6B6258] hover:text-[#1A1816]"
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Main Split Layout: 3D Globe Left + Mechanical Solari Board Right */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          {/* 3D WebGL Globe Panel */}
-          <div className="lg:col-span-5 relative rounded-[32px] bg-white/92 backdrop-blur-xl border border-[#1A1816]/8 shadow-modern-dock overflow-hidden flex flex-col justify-between min-h-[430px]">
-            <div className="flex items-center justify-between px-6 pt-5 pb-2 z-10">
-              <span className="font-mono text-[11px] font-semibold text-[#6B6258] uppercase tracking-wider">
-                DRAG TO ROTATE GLOBE
-              </span>
-              {activeTour && (
-                <span className="rounded-full bg-[#F6F2EB] px-3 py-1 font-mono text-[11px] font-bold text-[#1A1816]">
-                  {activeTour.flightInfo.outboundRoute}
-                </span>
-              )}
+    <section id="routes" className={compact ? "routes compact" : "routes section"}>
+      <div className={compact ? "" : "wrap"}>
+        {!compact && (
+          <div className="section-head">
+            <h2 className="section-title">{ka ? "საიდან მიფრინავ?" : "Where are you flying from?"}</h2>
+            <div className="choices">
+              {(["ALL", "TBS", "KUT"] as const).map((item) => (
+                <button
+                  key={item}
+                  onClick={() => {
+                    setChoice(item);
+                    setSelected("");
+                    setSelection((x) => x + 1);
+                  }}
+                  aria-pressed={area === item}
+                >
+                  {airports[lang][item]}
+                </button>
+              ))}
             </div>
-
-            {!webglFallback ? (
-              <div
-                ref={canvasHostRef}
-                className="w-full h-[310px] sm:h-[340px] cursor-grab active:cursor-grabbing"
-              />
-            ) : (
-              <div className="w-full h-[310px] flex items-center justify-center p-6">
-                <svg viewBox="0 0 360 220" className="w-full h-full">
-                  <circle cx="180" cy="110" r="95" fill="#FBF8F2" stroke="#1C6DD0" strokeOpacity="0.25" />
-                  <path d="M250,115 Q175,45 110,95" fill="none" stroke="#DF5A38" strokeWidth="2.2" strokeDasharray="4 4" />
-                  <circle cx="250" cy="115" r="5" fill="#1A1816" />
-                  <circle cx="110" cy="95" r="5" fill="#DF5A38" />
-                </svg>
-              </div>
-            )}
-
-            {activeTour && (
-              <div className="mx-4 mb-4 rounded-2xl bg-[#F6F2EB]/90 border border-[#1A1816]/8 p-4 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-[#DF5A38] font-semibold">
-                    {activeTour.flightInfo.airline} ·{" "}
-                    {activeTour.flightInfo.direct ? "Direct Flight" : "1 Stop"}
-                  </div>
-                  <div className="font-serif text-xl font-semibold text-[#1A1816] truncate">
-                    {prefs.lang === "ka" ? activeTour.titleKa : activeTour.titleEn}
-                  </div>
+          </div>
+        )}
+        {active ? (
+          <div className="route-grid">
+            <Globe tour={active} airport={airport} selection={selection} />
+            <div className="route-panel">
+              <div className="route-heading" aria-live="polite">
+                <img width="86" height="78" loading="lazy" src={cover(active)} alt="" />
+                <div>
+                  <small>
+                    {airports[lang][airport]} · {active.flightInfo.airline}
+                  </small>
+                  <h3>{ka ? active.titleKa : active.titleEn}</h3>
                 </div>
                 <a
-                  href={`/tours/${activeTour.slug}`}
-                  className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#DF5A38] text-white px-4 py-2 text-xs font-semibold shadow-sm hover:bg-[#c84a29]"
+                  className="icon-btn"
+                  href={`/tours/${active.slug}?mode=${mode}&month=${encodeURIComponent(active.monthlyPrices[monthFor(active)]?.month || "")}`}
+                  aria-label={ka ? "ტურის ნახვა" : "View tour"}
                 >
-                  <span>{formatMoney(activeTour.pricePerPersonGel, prefs.currency, rates)}</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
+                  <ArrowUpRight />
                 </a>
               </div>
-            )}
-          </div>
-
-          {/* Solari Split-Flap Mechanical Departure Board */}
-          <div className="lg:col-span-7 rounded-[32px] bg-[#1A1816] text-[#F6F2EB] p-5 sm:p-7 shadow-modern-dock flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between border-b border-white/12 pb-3 mb-4">
-                <div className="flex items-center gap-2">
-                  <Plane className="w-4 h-4 text-[#DF5A38]" />
-                  <span className="font-mono text-xs font-semibold tracking-[0.2em] uppercase text-white/85">
-                    BODIALA DEPARTURES · {airportFilter}
-                  </span>
-                </div>
-                <span className="font-mono text-[11px] text-emerald-400">
-                  ● LIVE AVAILABILITY
-                </span>
-              </div>
-
-              <div className="grid grid-cols-12 px-3 pb-2 font-mono text-[10px] uppercase tracking-wider text-white/45">
-                <div className="col-span-3">ROUTE</div>
-                <div className="col-span-4">DESTINATION</div>
-                <div className="col-span-2 hidden sm:block">STAY</div>
-                <div className="col-span-5 sm:col-span-3 text-right">FARE</div>
-              </div>
-
-              <div className="space-y-2">
-                {visibleTours.map((tour) => {
-                  const isActive = activeTour?.id === tour.id;
-                  return (
-                    <button
-                      key={`${tour.id}-${airportFilter}`}
-                      type="button"
-                      onClick={() => setSelectedTourId(tour.id)}
-                      className={`animate-solari w-full grid grid-cols-12 items-center px-3 py-3 rounded-xl text-left transition-all cursor-pointer border ${
-                        isActive
-                          ? "bg-white/12 border-[#DF5A38]/70 shadow-[0_8px_24px_rgba(223,90,56,0.2)]"
-                          : "bg-white/[0.04] border-white/[0.06] hover:bg-white/[0.08]"
-                      }`}
-                    >
-                      <div className="col-span-3 font-mono text-xs font-semibold text-[#F6AC96] truncate">
-                        {tour.flightInfo.outboundRoute}
-                      </div>
-                      <div className="col-span-4 pr-2 min-w-0">
-                        <div className="text-sm font-semibold text-white truncate">
-                          {prefs.lang === "ka"
-                            ? tour.destinationCityKa
-                            : tour.destinationCityEn}
-                        </div>
-                        <div className="font-mono text-[10px] text-white/55 truncate">
-                          {tour.mealPlan} · Booking {tour.bookingRating.toFixed(1)}★
-                        </div>
-                      </div>
-                      <div className="col-span-2 hidden sm:block font-mono text-xs text-white/75">
-                        {tour.days}D / {tour.nights}N
-                      </div>
-                      <div className="col-span-5 sm:col-span-3 flex items-center justify-end gap-2">
-                        <span className="font-mono text-sm font-bold text-white tabular-nums bg-black/40 px-2.5 py-1 rounded-md border border-white/10">
-                          {formatMoney(tour.pricePerPersonGel, prefs.currency, rates)}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
+              <div className="route-list" role="group" aria-label={ka ? "მიმართულებები" : "Destinations"}>
+                {visible.map((t) => (
+                  <button
+                    key={t.id}
+                    aria-pressed={active.id === t.id}
+                    onClick={() => {
+                      setSelected(t.id);
+                      setSelection((x) => x + 1);
+                    }}
+                  >
+                    <span>
+                      {ka ? t.destinationCityKa : t.destinationCityEn}
+                      <small>{duration(t, lang)}</small>
+                    </span>
+                    <strong>
+                      {formatMoney(quote(t, mode, 0, monthFor(t)).perPerson, currency, settings)}
+                    </strong>
+                  </button>
+                ))}
               </div>
             </div>
-
-            <div className="mt-5 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs text-white/65">
-              <span>
-                {prefs.lang === "ka"
-                  ? "დააწკაპუნე ნებისმიერ რეისზე გლობუსის გადასართავად"
-                  : "Click any departure row to orient the 3D globe & inspect flight baggage"}
-              </span>
-              <a
-                href="/explore"
-                className="font-mono text-xs font-semibold text-[#F6AC96] hover:text-white inline-flex items-center gap-1"
-              >
-                <span>Open Full AI Explorer</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </a>
-            </div>
           </div>
-        </div>
+        ) : (
+          <p>{ka ? "ამ ქალაქიდან ტური ჯერ არ გვაქვს." : "No tours from this airport yet."}</p>
+        )}
       </div>
     </section>
   );

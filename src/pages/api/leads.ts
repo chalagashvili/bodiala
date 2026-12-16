@@ -24,7 +24,7 @@ export const POST: APIRoute = async ({ request }) => {
     const parsed = LeadSchema.safeParse(body);
     if (!parsed.success) {
       return new Response(
-        JSON.stringify({ error: "Validation failed", issues: parsed.error.flatten() }),
+        JSON.stringify({ error: "Validation failed", issues: z.flattenError(parsed.error) }),
         { status: 400, headers: { "Content-Type": "application/json" } }
       );
     }

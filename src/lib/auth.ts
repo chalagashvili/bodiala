@@ -8,43 +8,39 @@ function getAdminEmail(): string {
 }
 
 function getAdminPassword(): string {
-  return process.env.ADMIN_PASSWORD || "bodiala2026";
+  return process.env.ADMIN_PASSWORD || "";
 }
 
 function getSecret(): string {
-  return process.env.ADMIN_SECRET || "bodiala-travel-solar-portal-secret-2026";
+  return process.env.ADMIN_SECRET || "";
 }
 
 export function verifyCredentials(email: string, password: string): boolean {
   return (
+    Boolean(getAdminPassword() && getSecret()) &&
     email.trim().toLowerCase() === getAdminEmail().toLowerCase() &&
     password === getAdminPassword()
   );
 }
 
 export function createSessionToken(email: string): string {
+  if (!getSecret()) throw new Error("ADMIN_SECRET is required");
   const payload = JSON.stringify({
     email,
     iat: Date.now(),
     exp: Date.now() + 1000 * 60 * 60 * 24 * 7,
   });
   const encoded = Buffer.from(payload, "utf8").toString("base64url");
-  const sig = crypto
-    .createHmac("sha256", getSecret())
-    .update(encoded)
-    .digest("base64url");
+  const sig = crypto.createHmac("sha256", getSecret()).update(encoded).digest("base64url");
   return `${encoded}.${sig}`;
 }
 
 export function verifySessionToken(token: string | undefined): { email: string } | null {
-  if (!token || !token.includes(".")) return null;
+  if (!getSecret() || !getAdminPassword() || !token || token.split(".").length !== 2) return null;
   const [encoded, sig] = token.split(".");
   if (!encoded || !sig) return null;
 
-  const expectedSig = crypto
-    .createHmac("sha256", getSecret())
-    .update(encoded)
-    .digest("base64url");
+  const expectedSig = crypto.createHmac("sha256", getSecret()).update(encoded).digest("base64url");
 
   const sigBuf = Buffer.from(sig);
   const expBuf = Buffer.from(expectedSig);
@@ -57,7 +53,12 @@ export function verifySessionToken(token: string | undefined): { email: string }
       email: string;
       exp: number;
     };
-    if (!parsed.exp || Date.now() > parsed.exp) return null;
+    if (
+      parsed.email?.trim().toLowerCase() !== getAdminEmail().toLowerCase() ||
+      !parsed.exp ||
+      Date.now() > parsed.exp
+    )
+      return null;
     return { email: parsed.email };
   } catch {
     return null;

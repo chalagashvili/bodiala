@@ -1,33 +1,31 @@
-<img src="assets/icon.svg" width="64" height="64" alt="Bodiala Travel">
+# Bodiala Travel
 
-# Bodiala Travel — "Solar Portal" Web App
+Georgian-first travel catalog and agency workspace. Built with Astro SSR, React, Tailwind CSS, and Node's built-in SQLite. Use Node 24 and npm.
 
-Full-stack **Astro 5** web platform for **Bodiala Travel Agency (`ბოდიალა თრეველი`)** in Tbilisi, Georgia — fusing **Solar Editorial** warmth & lifted modern shadows with a **Kinetic Portal** 3D inside-scroll fly-through, an interactive Three.js 3D flight globe + mechanical Solari departure board, bilingual **Georgian + English AI Tour Search**, and an **Admin Studio** with a **1-Click Novatour.ge Research Link Importer**.
+## Development
 
-## Running Locally
-
-```bash
-npm install
-npm run dev       # http://localhost:4321
+```sh
+npm ci
+npm run dev
 ```
 
-## Production Build & Server
+The public catalog runs without credentials. To enable the admin area, set `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `ADMIN_SECRET` in the server environment. Use a separate random signing secret. The server reads the values from `process.env` at runtime. Keep credentials out of version control and client builds.
 
-```bash
-npm run check     # astro check && tsc --noEmit
-npm run build     # builds standalone SSR server to ./dist/server/entry.mjs
-npm run start     # node ./dist/server/entry.mjs
+## Production
+
+```sh
+npm run check
+npm run build
+npm start
 ```
 
-## Key Routes
+The Docker image listens on port 4321. Mount a persistent volume at `/app/data` for `bodiala.db` and uploaded photos. Rotate `ADMIN_SECRET` to invalidate existing sessions. The optional `GEMINI_API_KEY` enables external search assistance. The local Georgian and English parser works without an API key.
 
-- `/` — Fused **Solar Editorial × Kinetic Portal** 7-act landing page
-- `/explore` — **AI Trip Studio** with natural-language Georgian/English search, GEL budget histogram slider, dynamic traveler mode pricing (`1 / 2 / 4 Friends / Family 2+2`), interactive route map, and tour comparison dock
-- `/tours/[slug]` — Tour detail, multi-city route breakdown, hotel tier & month selector, live price configurator & WhatsApp concierge lock
-- `/admin` — **Agency Admin Studio** (Tours CRUD, 1-Click `novatour.ge/research/?...` link importer with live markup rules, Georgian Facebook post generator, Leads CRM, `#დღისფოტობოდიალასგან` daily postcard manager)
+## Pages
 
-## Demo Admin Credentials
+- `/` opens with the Positano arch, featured tour cards, flight globe, rail itineraries, group fares, and daily postcards. Scrolling is native. Smaller landscape screens and reduced-motion users get manual card controls.
+- `/explore` supports shareable filters, Georgian and English search, saved tours, price comparison, and a map view.
+- `/tours/[slug]` shows accommodation, departure options, group pricing, and a booking inquiry form.
+- `/admin` manages tours, Novatour imports, social posts, inquiries, photos, and agency settings. Imports require active offers with a price.
 
-- **Email:** `mariami@bodiala.ge` (override via `ADMIN_EMAIL`)
-- **Password:** `bodiala2026` (override via `ADMIN_PASSWORD`)
-- **Optional Gemini AI Search Key:** `GEMINI_API_KEY` (built-in bilingual Georgian/English NLP engine runs automatically with zero external API keys required)
+Flight geography uses [D3](https://d3js.org/d3-geo/azimuthal#geoOrthographic) and the [World Atlas](https://github.com/topojson/world-atlas) distribution of Natural Earth data. The globe uses local SVG paths. The [Lake Como illustration](public/images/lake-como.webp) was generated for the four-city Italian itinerary.

@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 
 export type AppLanguage = "en" | "ka";
 export type AppCurrency = "GEL" | "EUR" | "USD";
@@ -15,12 +15,15 @@ export interface ClientPreferences {
 const STORAGE_KEY = "bodiala_prefs_v1";
 
 const DEFAULT_PREFS: ClientPreferences = {
-  lang: "en",
+  lang: "ka",
   currency: "GEL",
   preferredAirport: "ALL",
   compareIds: [],
   savedIds: [],
 };
+
+export const LanguageContext = createContext<AppLanguage>("ka");
+const englishPrefs: ClientPreferences = { ...DEFAULT_PREFS, lang: "en" };
 
 let state: ClientPreferences = { ...DEFAULT_PREFS };
 let hydrated = false;
@@ -29,30 +32,25 @@ const listeners = new Set<() => void>();
 function hydrateOnce(): void {
   if (hydrated || typeof window === "undefined") return;
   hydrated = true;
+  const lang = document.documentElement.lang === "en" ? "en" : "ka";
+  state = { ...DEFAULT_PREFS, lang };
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<ClientPreferences>;
       state = {
-        lang: parsed.lang === "ka" ? "ka" : "en",
-        currency:
-          parsed.currency === "EUR" || parsed.currency === "USD"
-            ? parsed.currency
-            : "GEL",
+        lang,
+        currency: parsed.currency === "EUR" || parsed.currency === "USD" ? parsed.currency : "GEL",
         preferredAirport:
           parsed.preferredAirport === "TBS" || parsed.preferredAirport === "KUT"
             ? parsed.preferredAirport
             : "ALL",
-        compareIds: Array.isArray(parsed.compareIds)
-          ? parsed.compareIds.slice(0, 3)
-          : [],
-        savedIds: Array.isArray(parsed.savedIds)
-          ? parsed.savedIds.slice(0, 24)
-          : [],
+        compareIds: Array.isArray(parsed.compareIds) ? parsed.compareIds.slice(0, 3) : [],
+        savedIds: Array.isArray(parsed.savedIds) ? parsed.savedIds.slice(0, 24) : [],
       };
     }
   } catch {
-    state = { ...DEFAULT_PREFS };
+    state = { ...DEFAULT_PREFS, lang };
   }
 }
 
@@ -70,6 +68,8 @@ function commit(next: ClientPreferences): void {
 
 export function setLang(lang: AppLanguage): void {
   hydrateOnce();
+  document.cookie = `bodiala_lang=${lang}; Path=/; Max-Age=31536000; SameSite=Lax`;
+  document.documentElement.lang = lang;
   commit({ ...state, lang });
 }
 
@@ -100,9 +100,7 @@ export function clearCompareIds(): void {
 export function toggleSavedId(id: string): void {
   hydrateOnce();
   const exists = state.savedIds.includes(id);
-  const nextIds = exists
-    ? state.savedIds.filter((item) => item !== id)
-    : [...state.savedIds, id].slice(-24);
+  const nextIds = exists ? state.savedIds.filter((item) => item !== id) : [...state.savedIds, id].slice(-24);
   commit({ ...state, savedIds: nextIds });
 }
 
@@ -122,18 +120,15 @@ function getSnapshot(): ClientPreferences {
   return state;
 }
 
-function getServerSnapshot(): ClientPreferences {
-  return DEFAULT_PREFS;
-}
-
 export function useClientPrefs(): ClientPreferences {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const lang = useContext(LanguageContext);
+  return useSyncExternalStore(subscribe, getSnapshot, () => (lang === "ka" ? DEFAULT_PREFS : englishPrefs));
 }
 
 export function formatMoney(
   amountGel: number,
   currency: AppCurrency,
-  rates = { eurRate: 2.95, usdRate: 2.72 }
+  rates = { eurRate: 2.95, usdRate: 2.72 },
 ): string {
   if (currency === "EUR") {
     const val = Math.round(amountGel / rates.eurRate);

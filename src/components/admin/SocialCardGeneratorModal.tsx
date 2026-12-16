@@ -12,36 +12,30 @@ interface SocialCardGeneratorModalProps {
 type CopyTab = "fb" | "ig" | "wa";
 type CanvasFormat = "story" | "square";
 
-export function SocialCardGeneratorModal({
-  tour,
-  settings,
-  onClose,
-}: SocialCardGeneratorModalProps) {
+export function SocialCardGeneratorModal({ tour, settings, onClose }: SocialCardGeneratorModalProps) {
   const [copyTab, setCopyTab] = useState<CopyTab>("fb");
   const [format, setFormat] = useState<CanvasFormat>("story");
   const [copied, setCopied] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  const origin =
-    typeof window !== "undefined" ? window.location.origin : "https://bodiala.ge";
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://bodiala.ge";
 
   const fbCopy = generateGeorgianFacebookPost(tour, settings, origin);
   const igCopy = `✨ ${tour.titleKa}
 🌍 ${tour.days} დღე / ${tour.nights} ღამე · ${tour.pricePerPersonGel.toLocaleString()}₾-დან
 ✈️ გაფრენა: ${tour.departureAirports.join(" / ")} · ${tour.mealPlan} · Booking ${tour.bookingRating.toFixed(1)}★
 
-დაჯავშნე ონლაინ: ${origin}/tours/${tour.slug}
+ტურის დეტალები ${origin}/tours/${tour.slug}
 📞 ${settings.whatsappPhone} (მარიამი)
 
 #ბოდიალათრეველი #BodialaTravel #ტურები #საგზურები #მოგზაურობა`;
 
-  const waCopy = `✈️ *${tour.titleEn}* (${tour.days}D/${tour.nights}N)
-💰 *${tour.pricePerPersonGel.toLocaleString()}₾* per person (${tour.mealPlan})
+  const waCopy = `✈️ *${tour.titleKa || tour.titleEn}* (${tour.days} დღე / ${tour.nights} ღამე)
+💰 *${tour.pricePerPersonGel.toLocaleString()}₾* ერთ ადამიანზე (${tour.mealPlan})
 🛫 ${tour.flightInfo.outboundRoute} · Booking ${tour.bookingRating.toFixed(1)}★
 🔗 ${origin}/tours/${tour.slug}`;
 
-  const activeCopyText =
-    copyTab === "fb" ? fbCopy : copyTab === "ig" ? igCopy : waCopy;
+  const activeCopyText = copyTab === "fb" ? fbCopy : copyTab === "ig" ? igCopy : waCopy;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -73,13 +67,7 @@ export function SocialCardGeneratorModal({
         const scale = Math.max(imgW / img.width, imgH / img.height);
         const dw = img.width * scale;
         const dh = img.height * scale;
-        ctx.drawImage(
-          img,
-          imgMargin + (imgW - dw) / 2,
-          imgY + (imgH - dh) / 2,
-          dw,
-          dh
-        );
+        ctx.drawImage(img, imgMargin + (imgW - dw) / 2, imgY + (imgH - dh) / 2, dw, dh);
       } else {
         const grad = ctx.createLinearGradient(0, imgY, width, imgY + imgH);
         grad.addColorStop(0, "#1C6DD0");
@@ -99,12 +87,12 @@ export function SocialCardGeneratorModal({
 
       // Header branding
       ctx.fillStyle = "#1A1816";
-      ctx.font = "700 34px 'Plus Jakarta Sans', sans-serif";
+      ctx.font = "700 34px 'Manrope', 'Noto Georgian', sans-serif";
       ctx.fillText("BODIALA TRAVEL", imgMargin, 108);
 
       ctx.fillStyle = "#DF5A38";
-      ctx.font = "600 22px 'JetBrains Mono', monospace";
-      ctx.fillText(`${tour.departureAirports.join("/")} · ${tour.days} DAYS`, width - 320, 106);
+      ctx.font = "600 22px 'Manrope', 'Noto Georgian', sans-serif";
+      ctx.fillText(`${tour.departureAirports.join("/")} · ${tour.days} დღე`, width - 320, 106);
 
       // Price pill on photo
       const pillW = 350;
@@ -117,7 +105,7 @@ export function SocialCardGeneratorModal({
       ctx.fill();
 
       ctx.fillStyle = "#FFFFFF";
-      ctx.font = "800 44px 'JetBrains Mono', monospace";
+      ctx.font = "800 44px 'Manrope', 'Noto Georgian', sans-serif";
       ctx.fillText(`${tour.pricePerPersonGel.toLocaleString()} ₾`, pillX + 34, pillY + 60);
 
       // Booking badge on photo
@@ -126,26 +114,26 @@ export function SocialCardGeneratorModal({
       ctx.roundRect(width - imgMargin - 230, imgY + 34, 194, 58, 29);
       ctx.fill();
       ctx.fillStyle = "#FFFFFF";
-      ctx.font = "700 26px 'JetBrains Mono', monospace";
+      ctx.font = "700 26px 'Manrope', 'Noto Georgian', sans-serif";
       ctx.fillText(`★ ${tour.bookingRating.toFixed(1)} / 10`, width - imgMargin - 204, imgY + 72);
 
       // Footer Title & Contact
       const textTop = imgY + imgH + 74;
       ctx.fillStyle = "#1A1816";
-      ctx.font = "700 54px 'Cormorant Garamond', Georgia, serif";
-      const safeTitle = tour.titleEn.slice(0, 34);
-      ctx.fillText(safeTitle, imgMargin, textTop);
+      ctx.font = "700 54px 'Manrope', 'Noto Georgian', sans-serif";
+      const safeTitle = tour.titleKa || tour.titleEn;
+      ctx.fillText(safeTitle, imgMargin, textTop, width - 2 * imgMargin);
 
       ctx.fillStyle = "#6B6258";
-      ctx.font = "500 28px 'Plus Jakarta Sans', sans-serif";
+      ctx.font = "500 28px 'Manrope', 'Noto Georgian', sans-serif";
       ctx.fillText(
         `${tour.flightInfo.outboundRoute} · ${tour.mealPlan} · ${
           tour.flightInfo.checkedKg > 0
-            ? `${tour.flightInfo.checkedKg}+${tour.flightInfo.carryOnKg}kg`
-            : `${tour.flightInfo.carryOnKg}kg`
-        } Luggage`,
+            ? `${tour.flightInfo.checkedKg}+${tour.flightInfo.carryOnKg} კგ`
+            : `${tour.flightInfo.carryOnKg} კგ`
+        } ბარგი`,
         imgMargin,
-        textTop + 58
+        textTop + 58,
       );
 
       // Dark bottom strip
@@ -154,8 +142,8 @@ export function SocialCardGeneratorModal({
       ctx.roundRect(imgMargin, height - 140, imgW, 88, 44);
       ctx.fill();
       ctx.fillStyle = "#F6F2EB";
-      ctx.font = "600 26px 'JetBrains Mono', monospace";
-      ctx.fillText(`📞 ${settings.whatsappPhone} · Mariami`, imgMargin + 38, height - 86);
+      ctx.font = "600 26px 'Manrope', 'Noto Georgian', sans-serif";
+      ctx.fillText(`📞 ${settings.whatsappPhone} · მარიამი`, imgMargin + 38, height - 86);
       ctx.fillStyle = "#F6AC96";
       ctx.fillText("bodiala.ge", width - imgMargin - 210, height - 86);
     };
@@ -197,7 +185,7 @@ export function SocialCardGeneratorModal({
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = "#F6F2EB";
       ctx.font = "700 54px serif";
-      ctx.fillText(tour.titleEn.slice(0, 32), 64, 240);
+      ctx.fillText(tour.titleKa || tour.titleEn, 64, 240, ctx.canvas.width - 128);
       ctx.fillStyle = "#DF5A38";
       ctx.font = "800 64px monospace";
       ctx.fillText(`${tour.pricePerPersonGel.toLocaleString()} GEL`, 64, 340);
@@ -209,24 +197,22 @@ export function SocialCardGeneratorModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#1A1816]/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-5xl rounded-[32px] bg-white p-6 sm:p-8 shadow-modern-dock max-h-[92vh] overflow-y-auto">
-        <div className="flex items-center justify-between border-b border-[#1A1816]/10 pb-4">
+    <div className="fixed inset-0 z-50 bg-ink/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="w-full max-w-5xl rounded-[32px] bg-white p-6 sm:p-8 shadow-dock max-h-[92vh] overflow-y-auto">
+        <div className="flex items-center justify-between border-b border-ink/10 pb-4">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#DF5A38] text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-white">
               <Sparkles className="w-4 h-4" />
             </span>
             <div>
-              <h3 className="font-serif text-2xl font-semibold text-[#1A1816]">
-                1-Click Social Media & Story Studio
-              </h3>
-              <p className="text-xs text-[#6B6258]">{tour.titleEn}</p>
+              <h3 className="font-serif text-2xl font-semibold text-ink">სოციალური ქსელები</h3>
+              <p className="text-xs text-muted">{tour.titleKa || tour.titleEn}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-[#F6F2EB] flex items-center justify-center cursor-pointer"
+            className="w-9 h-9 rounded-full bg-soft flex items-center justify-center cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -235,12 +221,12 @@ export function SocialCardGeneratorModal({
         <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Copy Generator */}
           <div className="lg:col-span-6 space-y-4">
-            <div className="flex gap-1.5 bg-[#F6F2EB] p-1 rounded-full">
+            <div className="flex gap-1.5 bg-soft p-1 rounded-full">
               {(
                 [
-                  { id: "fb", label: "Facebook Post (KA)" },
-                  { id: "ig", label: "Instagram Caption" },
-                  { id: "wa", label: "WhatsApp Snippet" },
+                  { id: "fb", label: "Facebook-ის პოსტი" },
+                  { id: "ig", label: "Instagram-ის ტექსტი" },
+                  { id: "wa", label: "WhatsApp-ის ტექსტი" },
                 ] as const
               ).map((item) => (
                 <button
@@ -248,9 +234,7 @@ export function SocialCardGeneratorModal({
                   type="button"
                   onClick={() => setCopyTab(item.id)}
                   className={`flex-1 py-2 rounded-full text-xs font-semibold cursor-pointer ${
-                    copyTab === item.id
-                      ? "bg-[#1A1816] text-white"
-                      : "text-[#6B6258] hover:text-[#1A1816]"
+                    copyTab === item.id ? "bg-ink text-white" : "text-muted hover:text-ink"
                   }`}
                 >
                   {item.label}
@@ -262,23 +246,23 @@ export function SocialCardGeneratorModal({
               readOnly
               rows={15}
               value={activeCopyText}
-              className="w-full rounded-2xl border border-[#1A1816]/12 bg-[#FAF7F2] p-4 font-sans text-xs leading-relaxed text-[#1A1816]"
+              className="w-full rounded-2xl border border-ink/12 bg-[#FAF7F2] p-4 font-sans text-xs leading-relaxed text-ink"
             />
 
             <button
               type="button"
               onClick={handleCopyText}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#DF5A38] hover:bg-[#c84a29] text-white py-3 text-xs font-semibold cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-accent hover:bg-accent-deep text-white py-3 text-xs font-semibold cursor-pointer"
             >
               {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-              <span>{copied ? "Copied to Clipboard ✓" : "Copy Formatted Post"}</span>
+              <span>{copied ? "დაკოპირდა ✓" : "პოსტის კოპირება"}</span>
             </button>
           </div>
 
           {/* Right Live Story / Square Canvas Graphic */}
           <div className="lg:col-span-6 space-y-4">
             <div className="flex items-center justify-between">
-              <div className="flex gap-1.5 bg-[#F6F2EB] p-1 rounded-full">
+              <div className="flex gap-1.5 bg-soft p-1 rounded-full">
                 {(
                   [
                     { id: "story", label: "IG Story (9:16)" },
@@ -290,7 +274,7 @@ export function SocialCardGeneratorModal({
                     type="button"
                     onClick={() => setFormat(f.id)}
                     className={`px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer ${
-                      format === f.id ? "bg-[#1A1816] text-white" : "text-[#6B6258]"
+                      format === f.id ? "bg-ink text-white" : "text-muted"
                     }`}
                   >
                     {f.label}
@@ -301,18 +285,15 @@ export function SocialCardGeneratorModal({
               <button
                 type="button"
                 onClick={handleDownloadPng}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#1A1816] hover:bg-[#DF5A38] text-white px-4 py-2 text-xs font-semibold cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-full bg-ink hover:bg-accent text-white px-4 py-2 text-xs font-semibold cursor-pointer transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>Download PNG</span>
+                <span>PNG-ის ჩამოტვირთვა</span>
               </button>
             </div>
 
-            <div className="rounded-2xl bg-[#F6F2EB] p-4 flex items-center justify-center border border-[#1A1816]/8">
-              <canvas
-                ref={canvasRef}
-                className="max-h-[400px] w-auto rounded-xl shadow-modern-card"
-              />
+            <div className="rounded-2xl bg-soft p-4 flex items-center justify-center border border-ink/8">
+              <canvas ref={canvasRef} className="max-h-[400px] w-auto rounded-xl shadow-card" />
             </div>
           </div>
         </div>

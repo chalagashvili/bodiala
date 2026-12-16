@@ -1,18 +1,17 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import { TourConfigurator } from "@/components/tour/TourConfigurator";
-import { EditorialFooter } from "@/components/landing/EditorialFooter";
-import { getSettings, getTourBySlug, getTours } from "@/lib/db";
+import { TourPage } from "@/components/tour/TourConfigurator";
+import { getPublicSettings, getPublicTourBySlug, getPublicTours } from "@/lib/db";
 import type { TravelerMode } from "@/types/tour";
 
 const slug = Astro.params.slug || "";
-const tour = getTourBySlug(slug, false);
+const tour = getPublicTourBySlug(slug);
 
 if (!tour) {
   return Astro.redirect("/explore");
 }
 
-const allTours = getTours({ includeDrafts: false });
+const allTours = getPublicTours();
 const relatedTours = allTours
   .filter((item) => item.id !== tour.id)
   .sort((a, b) => {
@@ -22,30 +21,14 @@ const relatedTours = allTours
   })
   .slice(0, 3);
 
-const settings = getSettings();
+const lang = Astro.cookies.get("bodiala_lang")?.value === "en" ? "en" : "ka";
 const modeParam = Astro.url.searchParams.get("mode");
-const initialMode: TravelerMode =
-  modeParam === "solo" ||
-  modeParam === "pair" ||
-  modeParam === "friends4" ||
-  modeParam === "family2plus2"
-    ? modeParam
-    : "friends4";
+const initialMode: TravelerMode = modeParam === "solo" || modeParam === "pair" ||
+  (modeParam === "family2plus2" && !tour.flags.isAdultsOnly) ? modeParam : "friends4";
 ---
-
-<BaseLayout
-  title={`${tour.titleEn} | Bodiala Travel`}
-  description={tour.subtitleEn}
-  currentPath={`/tours/${tour.slug}`}
->
-  <main>
-    <TourConfigurator
-      client:load
-      tour={tour}
-      settings={settings}
-      initialMode={initialMode}
-      relatedTours={relatedTours}
-    />
-  </main>
-  <EditorialFooter client:visible settings={settings} />
+<BaseLayout lang={lang} title={lang === "ka" ? `${tour.titleKa} | ბოდიალა თრეველი` : `${tour.titleEn} | Bodiala Travel`}
+  description={lang === "ka" ? tour.subtitleKa : tour.subtitleEn}>
+  <TourPage client:load lang={lang} tours={allTours} settings={getPublicSettings()} tour={tour}
+    initialMode={initialMode} relatedTours={relatedTours}
+    initialTier={Astro.url.searchParams.get("tier") || ""} initialMonth={Astro.url.searchParams.get("month") || ""} />
 </BaseLayout>

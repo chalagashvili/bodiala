@@ -1,30 +1,12 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import { SolarEditorialHero } from "@/components/landing/SolarEditorialHero";
-import { KineticPortalTunnel } from "@/components/landing/KineticPortalTunnel";
-import { FlightGlobeDepartureBoard } from "@/components/landing/FlightGlobeDepartureBoard";
-import { MultiCityLookbookRail } from "@/components/landing/MultiCityLookbookRail";
-import { FriendsSavingsPlayground } from "@/components/landing/FriendsSavingsPlayground";
-import { DailyPhotoPolaroidWall } from "@/components/landing/DailyPhotoPolaroidWall";
-import { EditorialFooter } from "@/components/landing/EditorialFooter";
-import { getDailyPhotos, getSettings, getTours } from "@/lib/db";
-
-const tours = getTours({ includeDrafts: false });
-const dailyPhotos = getDailyPhotos();
-const settings = getSettings();
+import { HomePage } from "@/components/landing/HomePage";
+import { getDailyPhotos, getPublicSettings, getPublicTours } from "@/lib/db";
+const lang = Astro.cookies.get("bodiala_lang")?.value === "en" ? "en" : "ka";
+const ka = lang === "ka";
 ---
-
-<BaseLayout
-  title="Bodiala Travel · ბოდიალა თრეველი | The Travel Agency That Never Sleeps"
-  currentPath="/"
->
-  <main>
-    <SolarEditorialHero client:load tours={tours} settings={settings} />
-    <KineticPortalTunnel client:load tours={tours} settings={settings} />
-    <FlightGlobeDepartureBoard client:visible tours={tours} settings={settings} />
-    <MultiCityLookbookRail client:visible tours={tours} settings={settings} />
-    <FriendsSavingsPlayground client:visible tours={tours} settings={settings} />
-    <DailyPhotoPolaroidWall client:visible photos={dailyPhotos} />
-    <EditorialFooter client:visible settings={settings} />
-  </main>
+<BaseLayout home lang={lang}
+  title={ka ? "ბოდიალა თრეველი | ტურები თბილისიდან და ქუთაისიდან" : "Bodiala Travel | Tours from Tbilisi and Kutaisi"}
+  description={ka ? "შეარჩიე ტური ევროპაში, ეგვიპტესა თუ თურქეთში. შეადარე ფასები და დაგეგმე მოგზაურობა ბოდიალასთან ერთად." : "Compare city breaks, rail tours and seaside stays departing from Tbilisi or Kutaisi."}>
+  <HomePage client:load lang={lang} tours={getPublicTours()} photos={getDailyPhotos()} settings={getPublicSettings()} />
 </BaseLayout>

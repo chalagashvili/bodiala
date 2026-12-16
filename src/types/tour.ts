@@ -172,8 +172,11 @@ export interface ParsedIntent {
   summaryKa: string;
 }
 
+export type PublicTour = Omit<Tour, "baseOperatorPriceGel" | "markupGel" | "novatourSessionId">;
+export type PublicSettings = Omit<AgencySettings, "defaultMarkupGel">;
+
 export interface AiScoredTour {
-  tour: Tour;
+  tour: PublicTour;
   matchScore: number;
   matchReasonEn: string;
   matchReasonKa: string;

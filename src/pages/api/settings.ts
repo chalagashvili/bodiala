@@ -1,8 +1,8 @@
 import type { APIRoute } from "astro";
-import { getSettings } from "@/lib/db";
+import { getPublicSettings } from "@/lib/db";
 
 export const GET: APIRoute = async () => {
-  const settings = getSettings();
+  const settings = getPublicSettings();
   return new Response(JSON.stringify({ settings }), {
     status: 200,
     headers: { "Content-Type": "application/json" },

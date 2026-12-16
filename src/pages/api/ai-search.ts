@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { z } from "zod";
-import { getTours } from "@/lib/db";
+import { getPublicTours } from "@/lib/db";
 import { runAiTourSearch } from "@/lib/aiSearch";
 
 const BodySchema = z.object({
@@ -18,7 +18,7 @@ export const POST: APIRoute = async ({ request }) => {
       });
     }
 
-    const tours = getTours({ includeDrafts: false });
+    const tours = getPublicTours();
     const result = await runAiTourSearch(parsed.data.query, tours);
     return new Response(JSON.stringify(result), {
       status: 200,

@@ -1,11 +1,11 @@
 import type { APIRoute } from "astro";
-import { getTours } from "@/lib/db";
+import { getPublicTours } from "@/lib/db";
 
 export const GET: APIRoute = async ({ url }) => {
   const airport = url.searchParams.get("airport");
   const meal = url.searchParams.get("meal");
   const maxPrice = Number(url.searchParams.get("maxPrice") || "0");
-  let tours = getTours({ includeDrafts: false });
+  let tours = getPublicTours();
 
   if (airport && (airport === "TBS" || airport === "KUT")) {
     tours = tours.filter((t) => t.departureAirports.includes(airport));
