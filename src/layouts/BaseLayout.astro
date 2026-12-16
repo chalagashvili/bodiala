@@ -1,5 +1,6 @@
 ---
 import "@/styles/global.css";
+import favicon from "@/generated/favicon.json";
 import georgianFont from "@fontsource-variable/noto-sans-georgian/files/noto-sans-georgian-georgian-wght-normal.woff2?url";
 import georgianTitle from "@fontsource-variable/noto-serif-georgian/files/noto-serif-georgian-georgian-wght-normal.woff2?url";
 import latinFont from "@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url";
@@ -24,7 +25,7 @@ Astro.response.headers.append("Vary", "Cookie");
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
-    <link rel="icon" type="image/png" href="/images/bodiala-logo.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href={favicon.url} />
     <link rel="preload" as="font" type="font/woff2" href={georgianFont} crossorigin />
     <link rel="preload" as="font" type="font/woff2" href={latinFont} crossorigin />
     {home && lang === "ka" && <link rel="preload" as="font" type="font/woff2" href={georgianTitle} crossorigin />}

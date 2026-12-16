@@ -6,6 +6,9 @@ import sharp from "sharp";
 const out = "public/_photos";
 await mkdir(out, { recursive: true });
 await mkdir("src/generated", { recursive: true });
+// Browsers can request an external favicon only after the rest of the page has loaded.
+const icon = await sharp("public/images/bodiala-logo.png").resize(48, 48).png({ palette: true }).toBuffer();
+await writeFile("src/generated/favicon.json", JSON.stringify({ url: "data:image/png;base64," + icon.toString("base64") }));
 const photos = {};
 const widths = [160, 320, 480, 640, 800, 960, 1152, 1600];
 const settings = { avif: { quality: 52, effort: 4 }, webp: { quality: 78, effort: 4 } };

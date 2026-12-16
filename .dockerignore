@@ -13,3 +13,4 @@ npm-debug.log*
 
 public/_photos
 src/generated/photos.json
+src/generated/favicon.json

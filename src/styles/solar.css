@@ -26,6 +26,9 @@
   --espresso: oklch(0.236 0.016 55);
   --print-shadow: 0 1px 3px #39261212, 0 12px 24px -12px #39261230, 0 34px 46px -24px #39261242;
 }
+:root:lang(ka) {
+  --display: "Noto Serif Georgian", Georgia, serif;
+}
 body:has(.solar) {
   background: var(--paper);
   color: var(--espresso);

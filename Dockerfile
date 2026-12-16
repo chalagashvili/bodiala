@@ -6,6 +6,10 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 
+# Keep the costly photo encoding layer when only application code changes.
+COPY scripts/optimize-images.mjs ./scripts/
+COPY public/images ./public/images
+RUN npm run images
 COPY . .
 RUN npm run build
 

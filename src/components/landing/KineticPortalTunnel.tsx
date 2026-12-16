@@ -186,7 +186,7 @@ export function KineticPortalTunnel({ tours, settings }: { tours: Tour[]; settin
                   <div className="print-crop">
                     {i <= index + 2 && (
                       <Photo
-                        sizes="(max-width: 760px) min(85vw, 350px), min(46vw, 740px)"
+                        sizes="(max-width: 760px) min(61vw, 420px), (max-width: 960px) and (orientation: portrait) 54vw, min(36vw, 54svh, 535px)"
                         src={cover(t)}
                         alt=""
                         fetchPriority="low"
