@@ -1,5 +1,6 @@
+import { StudioDialog } from "./StudioUI";
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, Download, Sparkles, X } from "lucide-react";
+import { Check, Copy, Download } from "lucide-react";
 import { generateGeorgianFacebookPost } from "@/components/admin/fbGenerator";
 import type { AgencySettings, Tour } from "@/types/tour";
 
@@ -197,107 +198,87 @@ export function SocialCardGeneratorModal({ tour, settings, onClose }: SocialCard
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-ink/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-5xl rounded-[32px] bg-white p-6 sm:p-8 shadow-dock max-h-[92vh] overflow-y-auto">
-        <div className="flex items-center justify-between border-b border-ink/10 pb-4">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-white">
-              <Sparkles className="w-4 h-4" />
-            </span>
-            <div>
-              <h3 className="font-serif text-2xl font-semibold text-ink">სოციალური ქსელები</h3>
-              <p className="text-xs text-muted">{tour.titleKa || tour.titleEn}</p>
-            </div>
+    <StudioDialog title="სოციალური ქსელები" onClose={onClose} kind="sd-social">
+      <p className="text-sm text-muted">{tour.titleKa || tour.titleEn}</p>
+      <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Copy Generator */}
+        <div className="lg:col-span-6 space-y-4">
+          <div className="flex gap-1.5 bg-soft p-1 rounded-full">
+            {(
+              [
+                { id: "fb", label: "Facebook-ის პოსტი" },
+                { id: "ig", label: "Instagram-ის ტექსტი" },
+                { id: "wa", label: "WhatsApp-ის ტექსტი" },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setCopyTab(item.id)}
+                className={`flex-1 py-2 rounded-full text-xs font-semibold cursor-pointer ${
+                  copyTab === item.id ? "bg-ink text-white" : "text-muted hover:text-ink"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
           </div>
+
+          <textarea
+            readOnly
+            rows={15}
+            value={activeCopyText}
+            className="w-full rounded-2xl border border-ink/12 bg-[#FAF7F2] p-4 font-sans text-xs leading-relaxed text-ink"
+          />
+
           <button
             type="button"
-            onClick={onClose}
-            className="w-9 h-9 rounded-full bg-soft flex items-center justify-center cursor-pointer"
+            onClick={handleCopyText}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-accent hover:bg-accent-deep text-white py-3 text-xs font-semibold cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+            <span>{copied ? "დაკოპირდა ✓" : "პოსტის კოპირება"}</span>
           </button>
         </div>
 
-        <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Copy Generator */}
-          <div className="lg:col-span-6 space-y-4">
+        {/* Right Live Story / Square Canvas Graphic */}
+        <div className="lg:col-span-6 space-y-4">
+          <div className="flex items-center justify-between">
             <div className="flex gap-1.5 bg-soft p-1 rounded-full">
               {(
                 [
-                  { id: "fb", label: "Facebook-ის პოსტი" },
-                  { id: "ig", label: "Instagram-ის ტექსტი" },
-                  { id: "wa", label: "WhatsApp-ის ტექსტი" },
+                  { id: "story", label: "IG Story (9:16)" },
+                  { id: "square", label: "FB Card (1:1)" },
                 ] as const
-              ).map((item) => (
+              ).map((f) => (
                 <button
-                  key={item.id}
+                  key={f.id}
                   type="button"
-                  onClick={() => setCopyTab(item.id)}
-                  className={`flex-1 py-2 rounded-full text-xs font-semibold cursor-pointer ${
-                    copyTab === item.id ? "bg-ink text-white" : "text-muted hover:text-ink"
+                  onClick={() => setFormat(f.id)}
+                  className={`px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer ${
+                    format === f.id ? "bg-ink text-white" : "text-muted"
                   }`}
                 >
-                  {item.label}
+                  {f.label}
                 </button>
               ))}
             </div>
 
-            <textarea
-              readOnly
-              rows={15}
-              value={activeCopyText}
-              className="w-full rounded-2xl border border-ink/12 bg-[#FAF7F2] p-4 font-sans text-xs leading-relaxed text-ink"
-            />
-
             <button
               type="button"
-              onClick={handleCopyText}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-accent hover:bg-accent-deep text-white py-3 text-xs font-semibold cursor-pointer"
+              onClick={handleDownloadPng}
+              className="inline-flex items-center gap-1.5 rounded-full bg-ink hover:bg-accent text-white px-4 py-2 text-xs font-semibold cursor-pointer transition-colors"
             >
-              {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-              <span>{copied ? "დაკოპირდა ✓" : "პოსტის კოპირება"}</span>
+              <Download className="w-3.5 h-3.5" />
+              <span>PNG-ის ჩამოტვირთვა</span>
             </button>
           </div>
 
-          {/* Right Live Story / Square Canvas Graphic */}
-          <div className="lg:col-span-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex gap-1.5 bg-soft p-1 rounded-full">
-                {(
-                  [
-                    { id: "story", label: "IG Story (9:16)" },
-                    { id: "square", label: "FB Card (1:1)" },
-                  ] as const
-                ).map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => setFormat(f.id)}
-                    className={`px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer ${
-                      format === f.id ? "bg-ink text-white" : "text-muted"
-                    }`}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={handleDownloadPng}
-                className="inline-flex items-center gap-1.5 rounded-full bg-ink hover:bg-accent text-white px-4 py-2 text-xs font-semibold cursor-pointer transition-colors"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>PNG-ის ჩამოტვირთვა</span>
-              </button>
-            </div>
-
-            <div className="rounded-2xl bg-soft p-4 flex items-center justify-center border border-ink/8">
-              <canvas ref={canvasRef} className="max-h-[400px] w-auto rounded-xl shadow-card" />
-            </div>
+          <div className="rounded-2xl bg-soft p-4 flex items-center justify-center border border-ink/8">
+            <canvas ref={canvasRef} className="max-h-[400px] w-auto rounded-xl shadow-card" />
           </div>
         </div>
       </div>
-    </div>
+    </StudioDialog>
   );
 }

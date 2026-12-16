@@ -1,16 +1,18 @@
 import { Photo } from "@/components/ui/Photo";
 import { quote } from "@/lib/pricing";
-import { useState, useEffect, useRef } from "react";
+import { lazy, Suspense, useState, useEffect, useRef } from "react";
 import { MessageCircle, Send } from "lucide-react";
 import { Modal } from "./Modal";
 import type { PublicSettings as AgencySettings, AiSearchResponse } from "@/types/tour";
 import { formatMoney, useClientPrefs } from "@/lib/clientStore";
 import { cover } from "@/lib/i18n";
 
+const AgencyChat = lazy(() => import("./AgencyChat"));
 export function ConciergeWidget({ settings }: { settings: AgencySettings }) {
   const { lang, currency } = useClientPrefs();
   const ka = lang === "ka";
   const [open, setOpen] = useState(false);
+  const [chat, setChat] = useState(false);
   const [quiz, setQuiz] = useState(false);
   const [answers, setAnswers] = useState<string[]>([]);
   const [query, setQuery] = useState("");
@@ -92,29 +94,53 @@ export function ConciergeWidget({ settings }: { settings: AgencySettings }) {
       <button
         className="chat-trigger print:hidden"
         onClick={() => setOpen(true)}
-        aria-label={title}
+        aria-label={ka ? "ტურის შერჩევა ან შეტყობინების გაგზავნა" : "Find a trip or message the agency"}
         title={title}
       >
         <MessageCircle size={25} />
       </button>
       {open && (
-        <Modal className="concierge" title={title} close={() => setOpen(false)}>
+        <Modal
+          className="concierge"
+          title={chat ? (ka ? "მიმოწერა სააგენტოსთან" : "Message the agency") : title}
+          close={() => setOpen(false)}
+        >
           <div className="stack">
             <div className="choices">
-              <button aria-pressed={!quiz} onClick={() => setQuiz(false)}>
-                {ka ? "მოგვწერე" : "Ask a question"}
+              <button
+                aria-pressed={!quiz && !chat}
+                onClick={() => {
+                  setQuiz(false);
+                  setChat(false);
+                }}
+              >
+                {ka ? "ძიება" : "Search"}
               </button>
               <button
                 aria-pressed={quiz}
                 onClick={() => {
                   setAnswers([]);
+                  setChat(false);
                   setQuiz(true);
                 }}
               >
-                {ka ? "უპასუხე 3 კითხვას" : "Take the quiz"}
+                {ka ? "3 კითხვა" : "Quiz"}
+              </button>
+              <button
+                aria-pressed={chat}
+                onClick={() => {
+                  setChat(true);
+                  setQuiz(false);
+                }}
+              >
+                {ka ? "მოგვწერე" : "Message us"}
               </button>
             </div>
-            {quiz ? (
+            {chat ? (
+              <Suspense fallback={<p role="status">{ka ? "იტვირთება…" : "Loading…"}</p>}>
+                <AgencyChat ka={ka} />
+              </Suspense>
+            ) : quiz ? (
               <>
                 <strong>
                   {answers.length + 1} / 3 · {step[0]}

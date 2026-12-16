@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import type { AgencySettings, DailyPhoto, Lead, Tour } from "@/types/tour";
-import { DEFAULT_SETTINGS, SEED_DAILY_PHOTOS, SEED_LEADS, SEED_TOURS } from "@/lib/seed";
+import { DEFAULT_SETTINGS, SEED_DAILY_PHOTOS, SEED_TOURS } from "@/lib/seed";
 
 interface DatabaseSyncLike {
   exec(sql: string): void;
@@ -98,6 +98,8 @@ function refreshSeedCopy(db: DatabaseSyncLike): void {
 }
 
 function seedIfEmpty(db: DatabaseSyncLike): void {
+  // An empty collection can be intentional once the operator has started using the studio.
+  if (db.prepare("SELECT key FROM settings WHERE key = 'agency'").get()) return;
   const tourCountRow = db.prepare("SELECT COUNT(*) as cnt FROM tours").get();
   if (!tourCountRow || Number(tourCountRow.cnt) === 0) {
     const insertTour = db.prepare(
@@ -125,20 +127,9 @@ function seedIfEmpty(db: DatabaseSyncLike): void {
     }
   }
 
-  const leadCountRow = db.prepare("SELECT COUNT(*) as cnt FROM leads").get();
-  if (!leadCountRow || Number(leadCountRow.cnt) === 0) {
-    const insertLead = db.prepare("INSERT INTO leads (id, status, payload, created_at) VALUES (?, ?, ?, ?)");
-    for (const lead of SEED_LEADS) {
-      insertLead.run(lead.id, lead.status, JSON.stringify(lead), lead.createdAt);
-    }
-  }
-
-  const settingsRow = db.prepare("SELECT payload FROM settings WHERE key = 'agency'").get();
-  if (!settingsRow) {
-    db.prepare("INSERT INTO settings (key, payload) VALUES ('agency', ?)").run(
-      JSON.stringify(DEFAULT_SETTINGS),
-    );
-  }
+  db.prepare("INSERT INTO settings (key, payload) VALUES ('agency', ?)").run(
+    JSON.stringify(DEFAULT_SETTINGS),
+  );
 }
 
 export function getTours(options?: { includeDrafts?: boolean }): Tour[] {
@@ -224,18 +215,24 @@ export function deleteTour(id: string): boolean {
 
 export function getLeads(): Lead[] {
   const db = getDb();
-  const rows = db.prepare("SELECT payload FROM leads ORDER BY created_at DESC").all();
+  // Retire the old example inquiries without deleting anything from existing installations.
+  const rows = db
+    .prepare(
+      "SELECT payload FROM leads WHERE id NOT IN ('lead-sample-1','lead-sample-2','lead-sample-3') ORDER BY created_at DESC",
+    )
+    .all();
   return rows.map((r) => JSON.parse(String(r.payload)) as Lead);
 }
 
 export function createLead(
   lead: Omit<Lead, "id" | "createdAt" | "status"> & { status?: Lead["status"] },
+  chatId?: string,
 ): Lead {
   const db = getDb();
   const now = new Date().toISOString();
   const record: Lead = {
     ...lead,
-    id: `lead-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    id: chatId ?? `lead-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
     status: lead.status ?? "new",
     createdAt: now,
   };
@@ -248,11 +245,17 @@ export function createLead(
   return record;
 }
 
-export function updateLead(id: string, patch: Partial<Lead>): Lead | null {
+export function getLead(id: string): Lead | null {
   const db = getDb();
   const row = db.prepare("SELECT payload FROM leads WHERE id = ?").get(id);
   if (!row) return null;
-  const existing = JSON.parse(String(row.payload)) as Lead;
+  return JSON.parse(String(row.payload)) as Lead;
+}
+
+export function updateLead(id: string, patch: Partial<Lead>): Lead | null {
+  const db = getDb();
+  const existing = getLead(id);
+  if (!existing) return null;
   const updated: Lead = { ...existing, ...patch, id: existing.id };
   db.prepare("UPDATE leads SET status = ?, payload = ? WHERE id = ?").run(
     updated.status,

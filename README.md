@@ -26,7 +26,7 @@ The Docker image listens on port 4321. Mount a persistent volume at `/app/data` 
 - `/` opens with the Positano arch, featured tour cards, flight globe, rail itineraries, group fares, and daily postcards. Scrolling is native. Smaller landscape screens and reduced-motion users get manual card controls.
 - `/explore` supports shareable filters, Georgian and English search, saved tours, price comparison, and a map view.
 - `/tours/[slug]` shows accommodation, departure options, group pricing, and a booking inquiry form.
-- `/admin` manages tours, Novatour imports, social posts, inquiries, photos, and agency settings. Imports require active offers with a price.
+- `/admin` manages tours, Novatour imports, social posts, inquiries, photos, and agency settings. Imports require active offers with a price. See the [operator guide](docs/admin.md) for inbox behavior and local regression checks.
 
 Flight geography uses [D3](https://d3js.org/d3-geo/azimuthal#geoOrthographic) and the [World Atlas](https://github.com/topojson/world-atlas) distribution of Natural Earth data. The globe uses local SVG paths. The [Lake Como illustration](public/images/lake-como.webp) was generated for the four-city Italian itinerary.
 

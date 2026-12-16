@@ -24,6 +24,7 @@ export const POST: APIRoute = async ({ params, cookies }) => {
     featuredInPortal: false,
     status: "draft",
     source: "manual",
+    novatourSessionId: null,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   });

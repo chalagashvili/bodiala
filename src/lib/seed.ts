@@ -1,4 +1,4 @@
-import type { AgencySettings, DailyPhoto, Lead, Tour } from "@/types/tour";
+import type { AgencySettings, DailyPhoto, Tour } from "@/types/tour";
 
 export const DEFAULT_SETTINGS: AgencySettings = {
   whatsappPhone: "+995555152152",
@@ -1324,56 +1324,5 @@ export const SEED_DAILY_PHOTOS: DailyPhoto[] = [
     imageUrl: "/images/tours/prague-vienna-budapest.jpg",
     linkedCountry: "Czechia",
     createdAt: "2026-12-10T12:00:00Z",
-  },
-];
-
-export const SEED_LEADS: Lead[] = [
-  {
-    id: "lead-sample-1",
-    tourId: "tour-italy-4-cities",
-    tourTitle: "Italy 4 Cities · Milan → Como → Verona → Venice",
-    customerName: "Nino Maisuradze",
-    phone: "+995 599 42 18 07",
-    email: "nino.m@example.ge",
-    travelerMode: "friends4",
-    preferredMonth: "2027-04",
-    hotelTier: "4 Friends Edition · Selected Hotels",
-    estimatedTotalGel: 6320,
-    notes: "4 friends departing Kutaisi in April, interested in adding daily breakfast in Milan too.",
-    source: "booking",
-    status: "new",
-    createdAt: "2026-12-15T14:20:00Z",
-  },
-  {
-    id: "lead-sample-2",
-    tourId: "tour-sharm-baron-palms",
-    tourTitle: "Sharm El Sheikh · Baron Palms Resort 5★",
-    customerName: "Giorgi Kapanadze",
-    phone: "+995 577 31 90 44",
-    email: "giorgi.k@example.ge",
-    travelerMode: "pair",
-    preferredMonth: "2027-02",
-    hotelTier: "Superior Classic Room (AI)",
-    estimatedTotalGel: 6200,
-    notes: "Honeymoon couple looking at Feb 26 direct TBS departure.",
-    source: "booking",
-    status: "contacted",
-    createdAt: "2026-12-14T18:05:00Z",
-  },
-  {
-    id: "lead-sample-3",
-    tourId: null,
-    tourTitle: "Custom AI Brief · Greek Islands Summer",
-    customerName: "Salome Beridze",
-    phone: "+995 591 20 88 15",
-    email: "salome@example.ge",
-    travelerMode: "family2plus2",
-    preferredMonth: "2027-07",
-    hotelTier: "4★ All Inclusive",
-    estimatedTotalGel: 6500,
-    notes: "AI search brief: 2 adults + 2 kids (ages 6 and 9) direct flight to Crete or Rhodes in July.",
-    source: "ai_brief",
-    status: "new",
-    createdAt: "2026-12-13T11:35:00Z",
   },
 ];

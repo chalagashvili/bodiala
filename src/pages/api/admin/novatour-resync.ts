@@ -1,3 +1,4 @@
+import { adjustedPrice } from "@/lib/priceBasis";
 import type { APIRoute } from "astro";
 import { requireAdmin } from "@/lib/auth";
 import { getTourById, updateTour } from "@/lib/db";
@@ -23,7 +24,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
           liveUpdated: false,
           message: "This tour is manual and not linked to a Novatour session.",
         }),
-        { status: 200, headers: { "Content-Type": "application/json" } }
+        { status: 200, headers: { "Content-Type": "application/json" } },
       );
     }
 
@@ -49,7 +50,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
           liveUpdated: false,
           message: `Novatour returned HTTP ${res.status}; keeping current saved pricing.`,
         }),
-        { status: 200, headers: { "Content-Type": "application/json" } }
+        { status: 200, headers: { "Content-Type": "application/json" } },
       );
     }
 
@@ -60,49 +61,41 @@ export const POST: APIRoute = async ({ request, cookies }) => {
         JSON.stringify({
           tour: existing,
           liveUpdated: false,
-          message:
-            "Novatour session expired (0 active rows); import a fresh Novatour link to refresh.",
+          message: "Novatour session expired (0 active rows); import a fresh Novatour link to refresh.",
         }),
-        { status: 200, headers: { "Content-Type": "application/json" } }
+        { status: 200, headers: { "Content-Type": "application/json" } },
       );
     }
 
-    // Match by hotel name fragment or fall back to first row
-    const baseName = existing.titleEn.replace(/\s*\d★.*$/, "").toLowerCase();
-    const matched =
-      rows.find((r) => String(r.HotelName || "").toLowerCase().includes(baseName)) ||
-      rows[0];
-
-    const newNetGel = Math.round(Number(matched.Price || existing.baseOperatorPriceGel));
-    const pairTotal = newNetGel + existing.markupGel;
-    const perPerson = Math.round(pairTotal / 2);
-
+    // An unrelated first result must never overwrite a different hotel's price.
+    const normalize = (value: string) =>
+      value
+        .replace(/\s*\d★.*$/, "")
+        .toLowerCase()
+        .trim();
+    const hotel = normalize(existing.multiCityStops[0]?.hotelName || existing.titleEn);
+    const matches = rows.filter((row) => hotel && normalize(String(row.HotelName || "")) === hotel);
+    const matched = matches.length === 1 ? matches[0] : undefined;
+    const newNetGel = Math.round(Number(matched?.Price));
+    if (!matched || !Number.isFinite(newNetGel) || newNetGel <= 0) {
+      return Response.json({
+        tour: existing,
+        liveUpdated: false,
+        message: "შესაბამისი შეთავაზება ვერ დადგინდა. ფასი არ შეცვლილა.",
+      });
+    }
     const updated = updateTour(existing.id, {
-      baseOperatorPriceGel: newNetGel,
-      pricePerPersonGel: perPerson,
+      ...adjustedPrice(existing, existing.markupGel, newNetGel),
       seatsLeft: Number(matched.OutboundFreeSpace ?? existing.seatsLeft ?? 8),
-      groupPricing: {
-        solo: Math.round(perPerson * 1.35),
-        pair: pairTotal,
-        friends4: pairTotal * 2,
-        family2plus2: pairTotal * 2,
-      },
     });
 
-    return new Response(
-      JSON.stringify({
-        tour: updated ?? existing,
-        liveUpdated: true,
-        message: `Live Novatour fare synced: Net ${newNetGel.toLocaleString()}₾ + ${existing.markupGel}₾ markup → ${perPerson.toLocaleString()}₾/person`,
-      }),
-      { status: 200, headers: { "Content-Type": "application/json" } }
-    );
+    return Response.json({ tour: updated ?? existing, liveUpdated: !!updated, message: "ფასი განახლდა." });
   } catch (err) {
     return new Response(
       JSON.stringify({
         error: err instanceof Error ? err.message : "Failed to re-sync Novatour session",
       }),
-      { status: 500, headers: { "Content-Type": "application/json" } }
+      { status: 500, headers: { "Content-Type": "application/json" } },
     );
   }
 };

@@ -1,3 +1,4 @@
+import { priceBasis, adjustedPrice } from "@/lib/priceBasis";
 import { Photo } from "@/components/ui/Photo";
 import { type SyntheticEvent, useState } from "react";
 import { Check, CheckCircle2, Download, ExternalLink, Link2, Share2, Sparkles, Zap } from "lucide-react";
@@ -8,18 +9,24 @@ const SAMPLE_NOVATOUR_URL =
   "https://novatour.ge/research/?N4IgMghgdg5grhGBTEAuEBrCIA0IDKSAzkQJYD2UAkgCZoCMADAJzMBsjA7G3gILJQAxgE9aaNvQAskvABUAFkgC2KdIIA2EEqUFhSMeQBcQAXyA";
 
 interface NovatourImporterTabProps {
+  defaultMarkup: number;
   onImported: (tour: Tour) => void;
   onOpenSocialStudio?: (tour: Tour) => void;
 }
 
-export function NovatourImporterTab({ onImported, onOpenSocialStudio }: NovatourImporterTabProps) {
-  const [url, setUrl] = useState(SAMPLE_NOVATOUR_URL);
+export function NovatourImporterTab({
+  defaultMarkup,
+  onImported,
+  onOpenSocialStudio,
+}: NovatourImporterTabProps) {
+  const [url, setUrl] = useState("");
   const [markupMode, setMarkupMode] = useState<"flat" | "percent">("flat");
-  const [markupGel, setMarkupGel] = useState(350);
+  const [markupGel, setMarkupGel] = useState(defaultMarkup);
   const [oldPriceDiscountPct, setOldPriceDiscountPct] = useState(15);
   const [autoFeatureInPortal, setAutoFeatureInPortal] = useState(false);
   const [isFlashDeal, setIsFlashDeal] = useState(true);
 
+  const [publishing, setPublishing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [oneClickLoading, setOneClickLoading] = useState(false);
   const [error, setError] = useState("");
@@ -99,29 +106,20 @@ export function NovatourImporterTab({ onImported, onOpenSocialStudio }: Novatour
 
   const buildDraftPayload = (p: NovatourImportedPreview): Tour => {
     const base = p.tourDraft;
-    const customTitle = editedTitles[base.id] ?? base.titleEn;
+    const customTitle = editedTitles[base.id]?.trim() || base.titleKa || base.titleEn;
     const customMarkup = editedMarkups[base.id] ?? base.markupGel;
     const coverIdx = selectedCovers[base.id] ?? 0;
     const orderedImages =
       coverIdx > 0 && base.images[coverIdx]
         ? [base.images[coverIdx], ...base.images.filter((_, i) => i !== coverIdx)]
         : base.images;
-    const pairTotal = base.baseOperatorPriceGel + customMarkup;
-    const perPerson = Math.round(pairTotal / 2);
 
     return {
       ...base,
       id: `tour-nova-${p.sessionId}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
-      titleEn: customTitle,
+      titleEn: base.titleEn || customTitle,
       titleKa: customTitle,
-      markupGel: customMarkup,
-      pricePerPersonGel: perPerson,
-      groupPricing: {
-        solo: Math.round(perPerson * 1.35),
-        pair: pairTotal,
-        friends4: pairTotal * 2,
-        family2plus2: pairTotal * 2,
-      },
+      ...adjustedPrice(base, Math.max(0, customMarkup)),
       images: orderedImages,
     };
   };
@@ -133,17 +131,27 @@ export function NovatourImporterTab({ onImported, onOpenSocialStudio }: Novatour
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    if (res.ok) {
+    if (!res.ok) throw Error("ტურის გამოქვეყნება ვერ მოხერხდა.");
+    {
       const json = (await res.json()) as { tour: Tour };
       setPublishedTours((prev) => ({ ...prev, [preview.tourDraft.id]: json.tour }));
       onImported(json.tour);
     }
   };
 
-  const handleBulkPublish = async () => {
-    const toPublish = previews.filter((p) => selectedMap[p.tourDraft.id] && !publishedTours[p.tourDraft.id]);
-    for (const item of toPublish) {
-      await handlePublishPreview(item);
+  const publish = async (only?: NovatourImportedPreview) => {
+    if (publishing) return;
+    const toPublish = only
+      ? [only]
+      : previews.filter((p) => selectedMap[p.tourDraft.id] && !publishedTours[p.tourDraft.id]);
+    setPublishing(true);
+    setError("");
+    try {
+      for (const item of toPublish) await handlePublishPreview(item);
+    } catch {
+      setError("გამოქვეყნება ვერ მოხერხდა. გადაამოწმე არჩეული შეთავაზებები.");
+    } finally {
+      setPublishing(false);
     }
   };
 
@@ -175,11 +183,14 @@ export function NovatourImporterTab({ onImported, onOpenSocialStudio }: Novatour
 
         <form onSubmit={handleFetch} className="mt-6 space-y-4">
           <div>
-            <label className="block text-xs font-bold text-muted mb-1.5">Novatour-ის ბმული</label>
+            <label htmlFor="import-url" className="block text-xs font-bold text-muted mb-1.5">
+              Novatour-ის ბმული
+            </label>
             <div className="flex items-center gap-2 rounded-2xl border border-ink/15 bg-[#FBF9F5] px-4 py-2.5">
               <Link2 className="w-4 h-4 text-accent shrink-0" />
               <input
                 required
+                id="import-url"
                 type="url"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
@@ -196,7 +207,7 @@ export function NovatourImporterTab({ onImported, onOpenSocialStudio }: Novatour
                   type="button"
                   onClick={() => {
                     setMarkupMode("flat");
-                    setMarkupGel(350);
+                    setMarkupGel(defaultMarkup);
                   }}
                   className={`px-3.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer ${
                     markupMode === "flat"
@@ -231,9 +242,10 @@ export function NovatourImporterTab({ onImported, onOpenSocialStudio }: Novatour
                 </div>
                 <input
                   type="range"
-                  min={markupMode === "flat" ? 100 : 5}
-                  max={markupMode === "flat" ? 1000 : 35}
-                  step={markupMode === "flat" ? 50 : 1}
+                  aria-label="სააგენტოს ფასნამატი"
+                  min={markupMode === "flat" ? 50 : 5}
+                  max={markupMode === "flat" ? 1500 : 35}
+                  step={1}
                   value={markupGel}
                   onChange={(e) => setMarkupGel(Number(e.target.value))}
                   className="w-full accent-accent cursor-pointer"
@@ -301,7 +313,7 @@ export function NovatourImporterTab({ onImported, onOpenSocialStudio }: Novatour
             <div className="pt-3 border-t border-ink/8 flex flex-wrap items-center justify-end gap-3">
               <button
                 type="submit"
-                disabled={loading || oneClickLoading}
+                disabled={loading || oneClickLoading || publishing || !url.trim()}
                 className="inline-flex items-center gap-2 rounded-full bg-ink hover:bg-[#2b2724] disabled:opacity-60 text-white px-5 py-2.5 text-xs font-semibold cursor-pointer"
               >
                 <Sparkles className="w-4 h-4 text-[#F6AC96]" />
@@ -310,7 +322,7 @@ export function NovatourImporterTab({ onImported, onOpenSocialStudio }: Novatour
 
               <button
                 type="button"
-                disabled={loading || oneClickLoading}
+                disabled={loading || oneClickLoading || publishing || !url.trim()}
                 onClick={handleOneClickPublishTop}
                 className="inline-flex items-center gap-2 rounded-full bg-accent hover:bg-accent-deep disabled:opacity-60 text-white px-6 py-2.5 text-xs font-semibold shadow-sm cursor-pointer"
               >
@@ -345,7 +357,8 @@ export function NovatourImporterTab({ onImported, onOpenSocialStudio }: Novatour
             {selectedCount > 0 && (
               <button
                 type="button"
-                onClick={handleBulkPublish}
+                disabled={publishing}
+                onClick={() => publish()}
                 className="inline-flex items-center gap-2 rounded-full bg-ink hover:bg-accent text-white px-5 py-2 text-xs font-semibold cursor-pointer transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
@@ -360,10 +373,10 @@ export function NovatourImporterTab({ onImported, onOpenSocialStudio }: Novatour
               const published = publishedTours[t.id];
               const isSelected = Boolean(selectedMap[t.id]);
               const coverIdx = selectedCovers[t.id] ?? 0;
-              const currentTitle = editedTitles[t.id] ?? t.titleEn;
+              const currentTitle = editedTitles[t.id] ?? (t.titleKa || t.titleEn);
               const currentMarkup = editedMarkups[t.id] ?? t.markupGel;
               const pairTotal = t.baseOperatorPriceGel + currentMarkup;
-              const pp = Math.round(pairTotal / 2);
+              const pp = Math.round(pairTotal / priceBasis(t));
 
               return (
                 <div
@@ -403,12 +416,13 @@ export function NovatourImporterTab({ onImported, onOpenSocialStudio }: Novatour
 
                         <input
                           type="text"
+                          aria-label="ტურის სათაური"
                           value={currentTitle}
                           onChange={(e) => setEditedTitles((prev) => ({ ...prev, [t.id]: e.target.value }))}
                           className="w-full font-serif text-xl font-semibold text-ink bg-[#FAF7F2] rounded-lg px-2.5 py-1 border border-ink/8"
                         />
 
-                        <p className="text-xs text-muted truncate">{t.subtitleEn}</p>
+                        <p className="text-xs text-muted truncate">{t.subtitleKa || t.subtitleEn}</p>
 
                         <div className="flex flex-wrap items-center gap-2 text-xs">
                           <span className="text-muted">
@@ -418,11 +432,13 @@ export function NovatourImporterTab({ onImported, onOpenSocialStudio }: Novatour
                             <span>+</span>
                             <input
                               type="number"
+                              min={0}
+                              aria-label="ტურის ფასნამატი"
                               value={currentMarkup}
                               onChange={(e) =>
                                 setEditedMarkups((prev) => ({
                                   ...prev,
-                                  [t.id]: Number(e.target.value),
+                                  [t.id]: Math.max(0, Number(e.target.value)),
                                 }))
                               }
                               className="w-16 rounded-md border border-accent/40 px-1.5 py-0.5 text-xs font-bold text-accent"
@@ -430,7 +446,8 @@ export function NovatourImporterTab({ onImported, onOpenSocialStudio }: Novatour
                             <span>₾</span>
                           </label>
                           <span className="rounded-md bg-soft px-2 py-0.5 font-bold text-ink">
-                            ორ ადამიანზე {pairTotal.toLocaleString()}₾ ({pp.toLocaleString()}₾ ერთ ადამიანზე)
+                            {priceBasis(t)} მგზავრზე {pairTotal.toLocaleString()}₾ ({pp.toLocaleString()}₾ ერთ
+                            ადამიანზე)
                           </span>
                         </div>
                       </div>
@@ -512,7 +529,8 @@ export function NovatourImporterTab({ onImported, onOpenSocialStudio }: Novatour
                     ) : (
                       <button
                         type="button"
-                        onClick={() => handlePublishPreview(p)}
+                        disabled={publishing}
+                        onClick={() => publish(p)}
                         className="inline-flex items-center gap-1.5 rounded-full bg-ink hover:bg-accent text-white px-4 py-2 text-xs font-semibold cursor-pointer transition-colors"
                       >
                         <Download className="w-3.5 h-3.5" />

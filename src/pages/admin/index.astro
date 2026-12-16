@@ -1,4 +1,7 @@
 ---
+import "@/styles/studio.css";
+import { Photo } from "@/components/ui/Photo";
+import { ArrowLeft, ArrowRight, MapPin } from "lucide-react";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { AdminStudio } from "@/components/admin/AdminStudio";
 import { BodialaLogo } from "@/components/brand/BodialaLogo";
@@ -7,11 +10,13 @@ import { getDailyPhotos, getLeads, getSettings, getTours } from "@/lib/db";
 
 Astro.response.headers.set("Cache-Control", "private, no-store");
 const session = getAdminSession(Astro.cookies);
+const tab = Astro.url.searchParams.get("tab");
+const adminPath = tab && ["inbox", "import", "photos", "settings"].includes(tab) ? "/admin?tab=" + tab : "/admin";
 const attempted = Astro.request.method === "POST";
 if (attempted) {
   const form = await Astro.request.formData();
   if (signIn(Astro.cookies, Astro.url, String(form.get("email") ?? ""), String(form.get("password") ?? ""))) {
-    return Astro.redirect("/admin", 303);
+    return Astro.redirect(adminPath, 303);
   }
   Astro.response.status = 401;
 }
@@ -20,28 +25,24 @@ if (attempted) {
   <div class="admin">
     {session ? (
       <AdminStudio client:load
+        initialTab={tab} email={session.email}
         initialTours={getTours({includeDrafts: true})}
         initialLeads={getLeads()} initialPhotos={getDailyPhotos()} initialSettings={getSettings()} />
     ) : (
-      <main class="min-h-svh flex items-center justify-center p-4">
-        <div class="w-full max-w-md rounded-[26px] bg-white p-6 sm:p-8 border border-ink/8 shadow-dock">
-          <div class="flex flex-wrap gap-x-4 items-center justify-between">
-            <BodialaLogo variant="dark"/>
-            <a href="/" class="text-xs font-semibold text-muted hover:text-ink">← საიტზე დაბრუნება</a>
-          </div>
-          <h1 class="mt-6 text-2xl sm:text-3xl font-semibold text-ink">მართვის პანელი</h1>
-          <p class="mt-2 text-sm text-muted">ტურების, განაცხადებისა და ფოტოების სამართავად შედი ანგარიშში.</p>
-          <form method="post" action="/admin" class="mt-6 space-y-4">
-            <label class="block text-sm font-semibold text-muted">ელფოსტა
-              <input name="email" type="email" autocomplete="username" required
-                class="mt-1.5 w-full rounded-xl border border-ink/20 px-4 py-3 font-normal text-ink"/>
-            </label>
-            <label class="block text-sm font-semibold text-muted">პაროლი
-              <input name="password" type="password" autocomplete="current-password" required
-                class="mt-1.5 w-full rounded-xl border border-ink/20 px-4 py-3 font-normal text-ink"/>
-            </label>
-            {attempted && <p role="alert" class="text-sm text-red-700">ელფოსტა ან პაროლი არასწორია</p>}
-            <button type="submit" class="w-full rounded-full bg-accent hover:bg-accent-deep text-white py-3 text-sm font-semibold shadow-sm">შესვლა</button>
+      <main class="studio-login">
+        <div class="login-cover">
+          <Photo src="/images/tours/positano-arch.jpg" sizes="(max-width:760px) 100vw, 46vw" loading="eager" alt="პოზიტანო"/>
+          <a href="/"><BodialaLogo variant="light"/></a>
+          <span><MapPin size={16}/>პოზიტანო, იტალია</span>
+        </div>
+        <div class="login-panel">
+          <a href="/" class="login-back"><ArrowLeft size={16}/>საიტზე დაბრუნება</a>
+          <h1>მართვის პანელი</h1>
+          <form method="post" action={adminPath}>
+            <label>ელფოსტა<input name="email" type="email" autocomplete="username" required /></label>
+            <label>პაროლი<input name="password" type="password" autocomplete="current-password" required /></label>
+            {attempted && <p role="alert">ელფოსტა ან პაროლი არასწორია</p>}
+            <button type="submit" class="st-btn primary">შესვლა <ArrowRight size={17}/></button>
           </form>
         </div>
       </main>

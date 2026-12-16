@@ -164,6 +164,7 @@ export async function importNovatourSession(options: {
       options.markupMode === "percent" ? Math.round((netGel * options.markupGel) / 100) : options.markupGel;
     const totalPairGel = netGel + markup;
     const perPerson = Math.round(totalPairGel / Math.max(1, adults));
+    const pairPrice = adults === 2 ? totalPairGel : perPerson * 2;
     const oldPriceGel =
       options.oldPriceDiscountPct && options.oldPriceDiscountPct > 0
         ? Math.round(perPerson / (1 - options.oldPriceDiscountPct / 100))
@@ -237,9 +238,9 @@ export async function importNovatourSession(options: {
         oldPriceGel,
         groupPricing: {
           solo: Math.round(perPerson * 1.35),
-          pair: totalPairGel,
-          friends4: totalPairGel * 2,
-          family2plus2: totalPairGel * 2,
+          pair: pairPrice,
+          friends4: pairPrice * 2,
+          family2plus2: pairPrice * 2,
         },
         monthlyPrices: [
           {

@@ -110,6 +110,12 @@ export interface Tour {
   updatedAt: string;
 }
 
+export interface ChatMessage {
+  author: "visitor" | "agency";
+  text: string;
+  at: string;
+}
+
 export interface Lead {
   id: string;
   tourId: string | null;
@@ -125,7 +131,12 @@ export interface Lead {
   operatorNotes?: string;
   installmentBank?: string;
   installmentMonths?: number;
-  source: "booking" | "ai_brief";
+  source: "booking" | "ai_brief" | "message";
+  messages?: ChatMessage[];
+  readAt?: string | null;
+  starred?: boolean;
+  lastMessageAt?: string;
+  chatClosedAt?: string;
   status: "new" | "contacted" | "confirmed" | "archived";
   createdAt: string;
 }
