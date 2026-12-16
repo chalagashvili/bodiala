@@ -1,3 +1,4 @@
+import { Photo } from "@/components/ui/Photo";
 import { useState } from "react";
 import { ArrowRight, Shuffle } from "lucide-react";
 import type { DailyPhoto } from "@/types/tour";
@@ -38,7 +39,7 @@ export function DailyPhotoPolaroidWall({ photos }: { photos: DailyPhoto[] }) {
             <article key={p.id}>
               <button aria-pressed={back} onClick={() => setFlipped(back ? "" : p.id)}>
                 <span className="postcard-face">
-                  <img loading="lazy" src={p.imageUrl} alt="" />
+                  <Photo sizes="(max-width: 860px) 360px, 320px" loading="lazy" src={p.imageUrl} alt="" />
                   <strong>{ka ? p.titleKa : p.titleEn}</strong>
                 </span>
                 <span className="postcard-back">{ka ? p.captionKa : p.captionEn}</span>

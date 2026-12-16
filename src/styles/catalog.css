@@ -511,7 +511,6 @@
   .result-tools .choices button {
     padding: 0;
   }
-  .catalog-grid,
   .related {
     grid-template-columns: minmax(0, 1fr);
     gap: 22px;
@@ -555,5 +554,74 @@
   .tour-story section,
   .booking fieldset {
     break-inside: avoid;
+  }
+}
+
+@media (max-width: 1030px) {
+  .topics {
+    scroll-snap-type: x proximity;
+    mask-image: linear-gradient(90deg, #000 0 calc(100% - 24px), transparent);
+    padding-right: 30px;
+  }
+  .topics button {
+    scroll-snap-align: start;
+  }
+  .explorer {
+    padding-top: 26px;
+  }
+}
+@media (max-width: 700px) {
+  .result-tools {
+    margin: 13px 0;
+  }
+  .result-tools .mobile-filter {
+    font-size: 14px;
+    gap: 7px;
+  }
+  .topics button {
+    padding-block: 12px;
+    font-size: 14px;
+  }
+  .catalog-grid {
+    gap: 22px 16px;
+  }
+  .card-content {
+    padding-inline: 15px;
+  }
+  .detail-actions {
+    margin-bottom: 12px;
+  }
+  .detail-meta {
+    margin-bottom: 18px;
+  }
+  .booking {
+    padding: 18px;
+    border-radius: 18px;
+  }
+  .booking .choices button {
+    padding: 9px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 600px) {
+  .catalog-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 375px) {
+  .result-tools {
+    gap: 1px;
+    font-size: 12px;
+  }
+  .result-tools .mobile-filter {
+    font-size: 12px;
+    gap: 5px;
+    margin-right: 6px;
+  }
+  .result-tools .choices button {
+    min-width: 40px;
+  }
+  .detail-actions button {
+    font-size: 12px;
   }
 }

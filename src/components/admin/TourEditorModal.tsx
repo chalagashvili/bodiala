@@ -1,3 +1,4 @@
+import { Photo } from "@/components/ui/Photo";
 import { Dropdown, choicesFrom } from "@/components/ui/Dropdown";
 import { type SyntheticEvent, useState } from "react";
 import { ImagePlus, Plus, Trash2, Upload, X } from "lucide-react";
@@ -937,7 +938,7 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
                         idx === 0 ? "border-accent" : "border-white"
                       }`}
                     >
-                      <img src={img} alt="" className="w-full h-full object-cover" />
+                      <Photo sizes="80px" src={img} alt="" className="w-full h-full object-cover" />
                       {idx === 0 && (
                         <span className="absolute bottom-1 left-1 rounded bg-accent text-white px-1.5 py-0.5 text-[8px] font-bold">
                           მთავარი

@@ -1,3 +1,5 @@
+import { tourSizes } from "@/lib/photos";
+import { Photo } from "@/components/ui/Photo";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { useState, type SyntheticEvent } from "react";
 import {
@@ -10,7 +12,7 @@ import {
   Printer,
   Share2,
 } from "lucide-react";
-import type { PublicTour as Tour, TravelerMode } from "@/types/tour";
+import type { PublicTour as Tour, TourSummary, TravelerMode } from "@/types/tour";
 import { formatMoney, toggleSavedId, useClientPrefs } from "@/lib/clientStore";
 import { groupNames, origin, duration, meals, cover } from "@/lib/i18n";
 import { quote } from "@/lib/pricing";
@@ -23,9 +25,9 @@ import {
 import { PublicPage, type PageProps } from "@/components/layout/PublicPage";
 import { Modal } from "@/components/layout/Modal";
 
-type Props = PageProps & {
+type Props = PageProps<TourSummary> & {
   tour: Tour;
-  relatedTours: Tour[];
+  relatedTours: TourSummary[];
   initialMode: TravelerMode;
   initialTier: string;
   initialMonth: string;
@@ -166,7 +168,13 @@ function TourConfigurator({
       <div className="tour-layout">
         <div className="tour-story">
           <button className="main-photo" onClick={() => setLightbox(true)}>
-            <img alt={name} src={t.images[photo] || cover(t)} fetchPriority="high" />
+            <Photo
+              sizes={tourSizes}
+              loading="eager"
+              alt={name}
+              src={t.images[photo] || cover(t)}
+              fetchPriority="high"
+            />
           </button>
           {t.images.length > 1 && (
             <div className="thumbnails">
@@ -177,7 +185,7 @@ function TourConfigurator({
                   onClick={() => setPhoto(i)}
                   aria-label={`${ka ? "ფოტო" : "Photo"} ${i + 1}`}
                 >
-                  <img loading="lazy" alt="" src={src} />
+                  <Photo sizes="80px" loading="lazy" alt="" src={src} />
                 </button>
               ))}
             </div>
@@ -422,7 +430,12 @@ function TourConfigurator({
           <div className="related">
             {relatedTours.map((r) => (
               <a href={`/tours/${r.slug}`} key={r.id}>
-                <img loading="lazy" src={cover(r)} alt="" />
+                <Photo
+                  sizes="(max-width: 700px) 92vw, min(28vw,450px)"
+                  loading="lazy"
+                  src={cover(r)}
+                  alt=""
+                />
                 <h3>{ka ? r.titleKa : r.titleEn}</h3>
                 {money(quote(r, "friends4").perPerson)}
               </a>
@@ -432,7 +445,13 @@ function TourConfigurator({
       )}
       {lightbox && (
         <Modal title={name} className="portal-modal" close={() => setLightbox(false)}>
-          <img className="lightbox" src={t.images[photo] || cover(t)} alt={name} />
+          <Photo
+            sizes="min(92vw, 900px)"
+            loading="eager"
+            className="lightbox"
+            src={t.images[photo] || cover(t)}
+            alt={name}
+          />
         </Modal>
       )}
     </div>

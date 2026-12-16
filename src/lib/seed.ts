@@ -136,7 +136,7 @@ export const SEED_TOURS: Tour[] = [
     id: "tour-antalya-topkapi",
     slug: "antalya-swandor-topkapi-palace",
     titleEn: "Antalya · Swandor Topkapi Palace 5★ (UAL)",
-    titleKa: "იტალიის ოთხი ქალაქი",
+    titleKa: "ანტალია · Swandor Topkapi Palace 5★",
     subtitleEn: "24/7 Ultra All Inclusive · Family 2+2 & Couple Flash Deals",
     subtitleKa: "სასტუმრო აკვაპარკით და სპეციალური ფასი ოჯახებისთვის",
     descriptionEn:
@@ -256,7 +256,7 @@ export const SEED_TOURS: Tour[] = [
     id: "tour-italy-4-cities",
     slug: "italy-4-cities-grand-tour",
     titleEn: "Italy 4 Cities · Milan → Como → Verona → Venice",
-    titleKa: "მადრიდიდან ბარსელონამდე მატარებლით",
+    titleKa: "იტალიის ოთხი ქალაქი",
     subtitleEn: "9 Days / 8 Nights · '4 Friends Deal' from Kutaisi",
     subtitleKa: "მილანი, კომოს ტბა, ვერონა და ვენეცია",
     descriptionEn:
@@ -398,7 +398,7 @@ export const SEED_TOURS: Tour[] = [
     id: "tour-prague-vienna-budapest",
     slug: "prague-vienna-budapest-trio",
     titleEn: "Prague → Vienna → Budapest",
-    titleKa: "ვენეციის კარნავალი",
+    titleKa: "პრაღა, ვენა და ბუდაპეშტი",
     subtitleEn: "8 Days / 7 Nights · Central Europe's Imperial Trio · Mar–Aug Prices",
     subtitleKa: "სამი დედაქალაქი რვა დღეში",
     descriptionEn:
@@ -532,7 +532,7 @@ export const SEED_TOURS: Tour[] = [
     id: "tour-barcelona-madrid",
     slug: "barcelona-madrid-rail-escape",
     titleEn: "Barcelona & Madrid by High-Speed Train",
-    titleKa: "სამი ღამე ვენაში",
+    titleKa: "მადრიდიდან ბარსელონამდე მატარებლით",
     subtitleEn: "7 Days / 6 Nights · Choose Economy (1,490₾) or Comfort 4★ BB (1,850₾)",
     subtitleKa: "სამი ღამე მადრიდში და სამი ღამე ბარსელონაში",
     descriptionEn:
@@ -658,7 +658,7 @@ export const SEED_TOURS: Tour[] = [
     id: "tour-paris-disneyland",
     slug: "paris-disneyland-fairytale",
     titleEn: "Paris + Disneyland® Park Fairytale",
-    titleKa: "პარიზი + Disneyland® ზღაპრული ტური",
+    titleKa: "პარიზი და დისნეილენდი",
     subtitleEn: "4 Days / 3 Nights · Disneyland Park Ticket Included · Family 2+2 Special",
     subtitleKa: "ფასში შედის დისნეილენდის ერთდღიანი ბილეთი",
     descriptionEn:

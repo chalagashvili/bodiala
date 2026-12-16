@@ -44,7 +44,8 @@
   font-synthesis: none;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
-  scroll-padding-top: 24px;
+  --anchor-gap: 24px;
+  scroll-padding-top: var(--anchor-gap);
 }
 body {
   background: var(--color-canvas);
@@ -252,6 +253,7 @@ a {
   font-size: 15px;
 }
 .topbar nav a {
+  white-space: nowrap;
   padding: 12px 0;
 }
 .nav-actions {
@@ -438,7 +440,7 @@ html:has(dialog[open]) {
     display: none;
   }
 }
-@media (max-width: 960px) {
+@media (max-width: 1030px) {
   .topbar nav {
     display: none;
   }
@@ -602,5 +604,28 @@ html:has(dialog[open]) {
   }
   .admin .text-2xl {
     font-size: 1.2rem;
+  }
+}
+
+.responsive-photo {
+  display: contents;
+}
+
+@media (min-width: 701px) and (max-width: 1200px) {
+  :root {
+    --gutter: 4vw;
+  }
+  .topbar:not(.over-photo) .wrap {
+    height: 74px;
+  }
+}
+@media (max-width: 700px) {
+  .topbar:not(.over-photo) .wrap {
+    height: 68px;
+  }
+}
+@media (max-width: 360px) {
+  :root {
+    --gutter: 16px;
   }
 }

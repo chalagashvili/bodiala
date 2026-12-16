@@ -2,11 +2,7 @@ export type DepartureAirport = "TBS" | "KUT";
 export type MealPlan = "RO" | "BB" | "HB" | "AI" | "UAL";
 export type TravelerMode = "solo" | "pair" | "friends4" | "family2plus2";
 export type TourCategory =
-  | "beach-all-inclusive"
-  | "euro-city-break"
-  | "multi-city"
-  | "family-magic"
-  | "seasonal-carnival";
+  "beach-all-inclusive" | "euro-city-break" | "multi-city" | "family-magic" | "seasonal-carnival";
 
 export interface GroupPricing {
   solo: number;
@@ -173,6 +169,10 @@ export interface ParsedIntent {
 }
 
 export type PublicTour = Omit<Tour, "baseOperatorPriceGel" | "markupGel" | "novatourSessionId">;
+export type TourSummary = Pick<
+  PublicTour,
+  "id" | "slug" | "titleKa" | "titleEn" | "images" | "groupPricing" | "pricePerPersonGel" | "monthlyPrices" | "hotelTiers"
+>;
 export type PublicSettings = Omit<AgencySettings, "defaultMarkupGel">;
 
 export interface AiScoredTour {

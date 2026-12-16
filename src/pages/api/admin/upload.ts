@@ -1,5 +1,4 @@
-import fs from "node:fs";
-import path from "node:path";
+import { savePhoto } from "@/lib/uploadPhotos";
 import type { APIRoute } from "astro";
 import { requireAdmin } from "@/lib/auth";
 
@@ -32,7 +31,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     if (!ext) {
       return new Response(
         JSON.stringify({ error: "Unsupported image format. Use JPG, PNG, WebP, or AVIF." }),
-        { status: 400, headers: { "Content-Type": "application/json" } }
+        { status: 400, headers: { "Content-Type": "application/json" } },
       );
     }
 
@@ -43,22 +42,15 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       });
     }
 
-    const uploadDir = path.resolve(process.cwd(), "data", "uploads");
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
+    const cleanBase =
+      file.name
+        .replace(/\.[^.]+$/, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 32) || "tour";
 
-    const cleanBase = file.name
-      .replace(/\.[^.]+$/, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "")
-      .slice(0, 32) || "tour";
-
-    const filename = `${Date.now().toString(36)}-${cleanBase}.${ext}`;
-    const targetPath = path.join(uploadDir, filename);
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    fs.writeFileSync(targetPath, bytes);
+    const filename = await savePhoto(new Uint8Array(await file.arrayBuffer()), cleanBase, ext);
 
     return new Response(JSON.stringify({ url: `/api/uploads/${filename}`, filename }), {
       status: 201,

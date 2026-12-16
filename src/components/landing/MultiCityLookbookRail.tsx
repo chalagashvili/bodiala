@@ -1,3 +1,4 @@
+import { Photo } from "@/components/ui/Photo";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
@@ -30,7 +31,8 @@ export function MultiCityLookbookRail({ tours, settings }: { tours: Tour[]; sett
         </a>
       </div>
       <div className="journey">
-        <img
+        <Photo
+          sizes="(max-width: 860px) 92vw, min(42vw,670px)"
           key={tour.id}
           src={cover(tour)}
           alt={ka ? tour.destinationCityKa : tour.destinationCityEn}

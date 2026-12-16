@@ -1,5 +1,6 @@
+import { Photo } from "@/components/ui/Photo";
 import { Dropdown, choicesFrom } from "@/components/ui/Dropdown";
-import { type SyntheticEvent, useState } from "react";
+import { type SyntheticEvent, lazy, Suspense, useState } from "react";
 import {
   Camera,
   Check,
@@ -22,36 +23,30 @@ import {
 } from "lucide-react";
 import { BodialaLogo } from "@/components/brand/BodialaLogo";
 import { generateGeorgianFacebookPost } from "@/components/admin/fbGenerator";
-import { TourEditorModal } from "@/components/admin/TourEditorModal";
-import { NovatourImporterTab } from "@/components/admin/NovatourImporterTab";
-import { SocialCardGeneratorModal } from "@/components/admin/SocialCardGeneratorModal";
+const TourEditorModal = lazy(() => import("./TourEditorModal").then((m) => ({ default: m.TourEditorModal })));
+const NovatourImporterTab = lazy(() =>
+  import("./NovatourImporterTab").then((m) => ({ default: m.NovatourImporterTab })),
+);
+const SocialCardGeneratorModal = lazy(() =>
+  import("./SocialCardGeneratorModal").then((m) => ({ default: m.SocialCardGeneratorModal })),
+);
 import type { AgencySettings, DailyPhoto, Lead, Tour } from "@/types/tour";
 
 interface AdminStudioProps {
-  initialAuthenticated: boolean;
-  initialEmail: string | null;
   initialTours: Tour[];
   initialLeads: Lead[];
   initialPhotos: DailyPhoto[];
-  initialSettings: AgencySettings | null;
+  initialSettings: AgencySettings;
 }
 
 type AdminTab = "tours" | "novatour" | "leads" | "daily";
 
 export function AdminStudio({
-  initialAuthenticated,
-  initialEmail,
   initialTours,
   initialLeads,
   initialPhotos,
   initialSettings,
 }: AdminStudioProps) {
-  const [authenticated, setAuthenticated] = useState(initialAuthenticated);
-  const [email, setEmail] = useState(initialEmail || "");
-  const [password, setPassword] = useState("");
-  const [authError, setAuthError] = useState("");
-  const [loggingIn, setLoggingIn] = useState(false);
-
   const [tab, setTab] = useState<AdminTab>("tours");
   const [tours, setTours] = useState<Tour[]>(initialTours);
   const [leads, setLeads] = useState<Lead[]>(initialLeads);
@@ -79,45 +74,12 @@ export function AdminStudio({
   });
   const [settingsSaved, setSettingsSaved] = useState(false);
 
-  const handleLogin = async (e: SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setLoggingIn(true);
-    setAuthError("");
-    try {
-      const res = await fetch("/api/admin/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-      if (!res.ok) throw new Error("ელფოსტა ან პაროლი არასწორია");
-
-      const [tRes, lRes, pRes, sRes] = await Promise.all([
-        fetch("/api/admin/tours"),
-        fetch("/api/admin/leads"),
-        fetch("/api/admin/daily-photos"),
-        fetch("/api/admin/settings"),
-      ]);
-      if (tRes.ok) setTours(((await tRes.json()) as { tours: Tour[] }).tours);
-      if (lRes.ok) setLeads(((await lRes.json()) as { leads: Lead[] }).leads);
-      if (pRes.ok) setPhotos(((await pRes.json()) as { photos: DailyPhoto[] }).photos);
-      if (!sRes.ok || !tRes.ok || !lRes.ok || !pRes.ok) throw new Error("მონაცემების ჩატვირთვა ვერ მოხერხდა");
-      setSettings(((await sRes.json()) as { settings: AgencySettings }).settings);
-
-      setPassword("");
-      setAuthenticated(true);
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : "შესვლა ვერ მოხერხდა");
-    } finally {
-      setLoggingIn(false);
-    }
-  };
-
   const handleLogout = async () => {
     await fetch("/api/admin/logout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
     });
-    setAuthenticated(false);
+    window.location.reload();
   };
 
   const handleSaveTour = async (tourData: Partial<Tour>) => {
@@ -211,7 +173,6 @@ export function AdminStudio({
 
   const handleCopyFbPost = async (tour: Tour) => {
     const origin = typeof window !== "undefined" ? window.location.origin : "https://bodiala.ge";
-    if (!settings) return;
     const text = generateGeorgianFacebookPost(tour, settings, origin);
     try {
       await navigator.clipboard.writeText(text);
@@ -327,65 +288,6 @@ export function AdminStudio({
       window.setTimeout(() => setSettingsSaved(false), 2000);
     }
   };
-
-  if (!authenticated || !settings) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-[32px] bg-white p-8 border border-ink/8 shadow-dock">
-          <div className="flex items-center justify-between">
-            <BodialaLogo variant="dark" />
-            <a href="/" className="text-xs font-semibold text-muted hover:text-ink">
-              ← საიტზე დაბრუნება
-            </a>
-          </div>
-          <h1 className="mt-6 font-serif text-3xl font-semibold text-ink">მართვის პანელი</h1>
-          <p className="mt-1 text-xs text-muted">
-            ტურების, განაცხადებისა და ფოტოების სამართავად შედი ანგარიშში.
-          </p>
-
-          <form onSubmit={handleLogin} className="mt-6 space-y-4">
-            <div>
-              <label htmlFor="operator-email" className="block text-xs font-bold text-muted mb-1">
-                ელფოსტა
-              </label>
-              <input
-                required
-                id="operator-email"
-                autoComplete="username"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-xl border border-ink/15 px-4 py-2.5 text-sm"
-              />
-            </div>
-            <div>
-              <label htmlFor="operator-password" className="block text-xs font-bold text-muted mb-1">
-                პაროლი
-              </label>
-              <input
-                required
-                id="operator-password"
-                autoComplete="current-password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-xl border border-ink/15 px-4 py-2.5 text-sm"
-              />
-            </div>
-            {authError && <p className="text-xs text-red-600">{authError}</p>}
-
-            <button
-              type="submit"
-              disabled={loggingIn}
-              className="w-full rounded-full bg-accent hover:bg-accent-deep text-white py-3 text-sm font-semibold shadow-sm cursor-pointer"
-            >
-              {loggingIn ? "შესვლა…" : "შესვლა"}
-            </button>
-          </form>
-        </div>
-      </div>
-    );
-  }
 
   // Executive KPIs
   const publishedCount = tours.filter((t) => t.status === "published").length;
@@ -556,7 +458,8 @@ export function AdminStudio({
                   className="rounded-[24px] bg-white p-4 sm:p-5 border border-ink/8 shadow-card flex flex-col xl:flex-row xl:items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-4 min-w-0">
-                    <img
+                    <Photo
+                      sizes="80px"
                       src={tour.images[0]}
                       alt={tour.titleKa || tour.titleEn}
                       className="w-20 h-20 rounded-2xl object-cover shrink-0 bg-[#EFE9DF]"
@@ -699,12 +602,14 @@ export function AdminStudio({
 
         {/* TAB 2: NOVATOUR IMPORTER */}
         {tab === "novatour" && (
-          <NovatourImporterTab
-            onImported={(tour) => {
-              setTours((prev) => [tour, ...prev]);
-            }}
-            onOpenSocialStudio={(tour) => setSocialTour(tour)}
-          />
+          <Suspense fallback={<p role="status">იტვირთება…</p>}>
+            <NovatourImporterTab
+              onImported={(tour) => {
+                setTours((prev) => [tour, ...prev]);
+              }}
+              onOpenSocialStudio={(tour) => setSocialTour(tour)}
+            />
+          </Suspense>
         )}
 
         {/* TAB 3: SUPERCHARGED LEADS CRM */}
@@ -906,7 +811,8 @@ export function AdminStudio({
                     className="rounded-2xl bg-white p-3.5 border border-ink/8 shadow-card flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <img
+                      <Photo
+                        sizes="80px"
                         src={p.imageUrl}
                         alt={p.titleKa || p.titleEn}
                         className="w-14 h-14 rounded-xl object-cover shrink-0"
@@ -942,7 +848,7 @@ export function AdminStudio({
                     <input
                       type="text"
                       value={settings.whatsappPhone}
-                      onChange={(e) => setSettings((s) => s && { ...s, whatsappPhone: e.target.value })}
+                      onChange={(e) => setSettings((s) => ({ ...s, whatsappPhone: e.target.value }))}
                       className="w-full rounded-xl border border-ink/15 px-3.5 py-2 text-sm"
                     />
                   </div>
@@ -972,7 +878,7 @@ export function AdminStudio({
                         type="number"
                         step="0.01"
                         value={settings.eurRate}
-                        onChange={(e) => setSettings((s) => s && { ...s, eurRate: Number(e.target.value) })}
+                        onChange={(e) => setSettings((s) => ({ ...s, eurRate: Number(e.target.value) }))}
                         className="w-full rounded-xl border border-ink/15 px-3.5 py-2 text-sm"
                       />
                     </div>
@@ -982,7 +888,7 @@ export function AdminStudio({
                         type="number"
                         step="0.01"
                         value={settings.usdRate}
-                        onChange={(e) => setSettings((s) => s && { ...s, usdRate: Number(e.target.value) })}
+                        onChange={(e) => setSettings((s) => ({ ...s, usdRate: Number(e.target.value) }))}
                         className="w-full rounded-xl border border-ink/15 px-3.5 py-2 text-sm"
                       />
                     </div>
@@ -1001,11 +907,19 @@ export function AdminStudio({
       </main>
 
       {editingTour !== null && (
-        <TourEditorModal tour={editingTour} onClose={() => setEditingTour(null)} onSave={handleSaveTour} />
+        <Suspense fallback={<p role="status">იტვირთება…</p>}>
+          <TourEditorModal tour={editingTour} onClose={() => setEditingTour(null)} onSave={handleSaveTour} />
+        </Suspense>
       )}
 
       {socialTour && (
-        <SocialCardGeneratorModal tour={socialTour} settings={settings} onClose={() => setSocialTour(null)} />
+        <Suspense fallback={<p role="status">იტვირთება…</p>}>
+          <SocialCardGeneratorModal
+            tour={socialTour}
+            settings={settings}
+            onClose={() => setSocialTour(null)}
+          />
+        </Suspense>
       )}
     </div>
   );

@@ -12,7 +12,16 @@ if (!tour) {
 }
 
 const allTours = getPublicTours();
-const relatedTours = allTours
+// The header and related cards need only the cover, title and displayed price.
+const summaries = allTours.map(({
+  id, slug, titleKa, titleEn, images, groupPricing, pricePerPersonGel, monthlyPrices, hotelTiers, category, countryEn
+}) => ({
+  id, slug, titleKa, titleEn, category, countryEn, groupPricing, pricePerPersonGel,
+  images: images.slice(0, 1),
+  monthlyPrices: monthlyPrices.slice(0, 1),
+  hotelTiers: hotelTiers.slice(0, 1)
+}));
+const relatedTours = summaries
   .filter((item) => item.id !== tour.id)
   .sort((a, b) => {
     const aSame = a.category === tour.category || a.countryEn === tour.countryEn ? 1 : 0;
@@ -26,9 +35,9 @@ const modeParam = Astro.url.searchParams.get("mode");
 const initialMode: TravelerMode = modeParam === "solo" || modeParam === "pair" ||
   (modeParam === "family2plus2" && !tour.flags.isAdultsOnly) ? modeParam : "friends4";
 ---
-<BaseLayout lang={lang} title={lang === "ka" ? `${tour.titleKa} | ბოდიალა თრეველი` : `${tour.titleEn} | Bodiala Travel`}
+<BaseLayout island="TourConfigurator" leadPhoto={tour.images[0]} lang={lang} title={lang === "ka" ? `${tour.titleKa} | ბოდიალა თრეველი` : `${tour.titleEn} | Bodiala Travel`}
   description={lang === "ka" ? tour.subtitleKa : tour.subtitleEn}>
-  <TourPage client:load lang={lang} tours={allTours} settings={getPublicSettings()} tour={tour}
+  <TourPage client:load lang={lang} tours={summaries} settings={getPublicSettings()} tour={tour}
     initialMode={initialMode} relatedTours={relatedTours}
     initialTier={Astro.url.searchParams.get("tier") || ""} initialMonth={Astro.url.searchParams.get("month") || ""} />
 </BaseLayout>

@@ -1,3 +1,4 @@
+import { Photo } from "@/components/ui/Photo";
 import { type SyntheticEvent, useState } from "react";
 import { Check, CheckCircle2, Download, ExternalLink, Link2, Share2, Sparkles, Zap } from "lucide-react";
 import type { Tour } from "@/types/tour";
@@ -371,7 +372,8 @@ export function NovatourImporterTab({ onImported, onOpenSocialStudio }: Novatour
                 >
                   <div>
                     <div className="flex items-start gap-4">
-                      <img
+                      <Photo
+                        sizes="112px"
                         src={t.images[coverIdx] || t.images[0]}
                         alt={currentTitle}
                         className="w-28 h-28 rounded-2xl object-cover bg-[#EFE9DF] shrink-0"
@@ -452,7 +454,12 @@ export function NovatourImporterTab({ onImported, onOpenSocialStudio }: Novatour
                                   : "border-transparent opacity-70 hover:opacity-100"
                               }`}
                             >
-                              <img src={imgUrl} alt="" className="w-full h-full object-cover" />
+                              <Photo
+                                sizes="80px"
+                                src={imgUrl}
+                                alt=""
+                                className="w-full h-full object-cover"
+                              />
                               {coverIdx === idx && (
                                 <span className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-accent text-white flex items-center justify-center">
                                   <Check className="w-2.5 h-2.5" />

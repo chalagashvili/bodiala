@@ -1,3 +1,4 @@
+import { Photo } from "@/components/ui/Photo";
 import { useState, useEffect, useRef, type SyntheticEvent } from "react";
 import { Search, Globe2, LayoutGrid, Link2, SlidersHorizontal, X } from "lucide-react";
 import type { AiSearchResponse, PublicTour as Tour } from "@/types/tour";
@@ -342,8 +343,15 @@ function ExploreWorkspace({ tours, settings, search }: Props) {
             />
           ) : (
             <div className="catalog-grid">
-              {results.map((t) => (
-                <EditorialTourCard key={t.id} tour={t} settings={settings} mode={f.mode} month={f.month} />
+              {results.map((t, i) => (
+                <EditorialTourCard
+                  priority={i === 0}
+                  key={t.id}
+                  tour={t}
+                  settings={settings}
+                  mode={f.mode}
+                  month={f.month}
+                />
               ))}
             </div>
           )}
@@ -379,7 +387,7 @@ function ExploreWorkspace({ tours, settings, search }: Props) {
           <div className="compare-items">
             {compared.map((t) => (
               <a key={t.id} href={`/tours/${t.slug}`}>
-                <img loading="lazy" src={cover(t)} alt="" />
+                <Photo sizes="260px" loading="lazy" src={cover(t)} alt="" />
                 <strong>{ka ? t.titleKa : t.titleEn}</strong>
                 <p>
                   {formatMoney(quote(t, "friends4").perPerson, currency, settings)} ·{" "}

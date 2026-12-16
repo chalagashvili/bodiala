@@ -74,7 +74,8 @@ function refreshSeedCopy(db: DatabaseSyncLike): void {
   const updateTour = db.prepare(`UPDATE tours SET payload = json_set(payload,
       '$.titleKa', ?, '$.subtitleKa', ?, '$.descriptionKa', ?, '$.inclusionsKa', json(?),
       '$.hotelTiers', json(?), '$.monthlyPrices', json(?), '$.images', json(?))
-    WHERE id = ? AND updated_at = ? AND json_extract(payload,'$.descriptionKa') <> ?`);
+    WHERE id = ? AND updated_at = ? AND (json_extract(payload,'$.descriptionKa') <> ?
+      OR json_extract(payload,'$.titleKa') <> ?)`);
   for (const t of SEED_TOURS) {
     updateTour.run(
       t.titleKa,
@@ -87,6 +88,7 @@ function refreshSeedCopy(db: DatabaseSyncLike): void {
       t.id,
       t.updatedAt,
       t.descriptionKa,
+      t.titleKa,
     );
   }
   const updatePhoto =

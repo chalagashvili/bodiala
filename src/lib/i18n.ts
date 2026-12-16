@@ -41,7 +41,7 @@ export function origin(tour: Tour, lang: AppLanguage) {
   return both ? "From Tbilisi or Kutaisi" : tbs ? "From Tbilisi" : "From Kutaisi";
 }
 
-export const cover = (tour: Tour) => tour.images[0] || "/images/lake-como.webp";
+export const cover = (tour: Pick<Tour, "images">) => tour.images[0] || "/images/lake-como.webp";
 
 export const months = {
   ka: [

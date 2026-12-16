@@ -1,7 +1,9 @@
+import { archPhoto, archSizes } from "@/lib/photos";
+import { Photo } from "@/components/ui/Photo";
 import { useRef, type PointerEvent } from "react";
 import { ArrowRight, Compass, Plane, Search, Send } from "lucide-react";
 import { formatMoney, useClientPrefs } from "@/lib/clientStore";
-import { cover, duration } from "@/lib/i18n";
+import { cover } from "@/lib/i18n";
 import { quote } from "@/lib/pricing";
 import type { PublicSettings as AgencySettings, PublicTour as Tour } from "@/types/tour";
 
@@ -55,6 +57,10 @@ export function SolarEditorialHero({ tours, settings }: { tours: Tour[]; setting
   const previews = ["tour-italy-4-cities", "tour-paris-disneyland", "tour-vienna-express"]
     .map((id) => tours.find((t) => t.id === id))
     .filter((t): t is Tour => !!t);
+  const shortTitle = (t: Tour) => {
+    const title = ka ? t.titleKa : t.titleEn;
+    return title === "Paris + Disneyland® Park Fairytale" ? "Paris & Disneyland" : title.split(" · ")[0];
+  };
   const words = ka ? ["იბოდიალე", "თავისუფლად", "მზიან", "სამყაროში"] : ["ROAM", "THE", "SUNLIT", "WORLD"];
   return (
     <section className="solar" onPointerMove={tilt} onPointerLeave={() => tilt()}>
@@ -70,8 +76,10 @@ export function SolarEditorialHero({ tours, settings }: { tours: Tour[]; setting
         <div className="arch">
           <div ref={arch} className="parallax">
             <a href={ka ? "/explore?q=იტალია" : "/explore?q=Italy"} className="arch-print">
-              <img
-                src="/images/tours/positano-arch.jpg"
+              <Photo
+                sizes={archSizes}
+                loading="eager"
+                src={archPhoto}
                 alt={ka ? "პოზიტანო, იტალია" : "Positano, Italy"}
                 fetchPriority="high"
                 width="864"
@@ -126,7 +134,14 @@ export function SolarEditorialHero({ tours, settings }: { tours: Tour[]; setting
       <div className="mini-routes wrap">
         {[...previews, ...tours.filter((t) => !previews.includes(t))].slice(0, 3).map((t) => (
           <a key={t.id} href={`/tours/${t.slug}`}>
-            <img src={cover(t)} alt="" width="80" height="80" />
+            <Photo
+              sizes="(min-width:761px) and (max-width:960px) 28vw, 80px"
+              loading="eager"
+              src={cover(t)}
+              alt=""
+              width="80"
+              height="80"
+            />
             <div>
               <div className="mini-top">
                 <span>
@@ -134,17 +149,9 @@ export function SolarEditorialHero({ tours, settings }: { tours: Tour[]; setting
                 </span>
                 <b>{formatMoney(quote(t, "friends4").perPerson, currency, settings)}</b>
               </div>
-              <h2>
-                {t.id === "tour-italy-4-cities"
-                  ? ka
-                    ? "იტალიის ოთხი ქალაქი"
-                    : "Four cities in Italy"
-                  : ka
-                    ? t.titleKa
-                    : t.titleEn}
-              </h2>
+              <h2>{shortTitle(t)}</h2>
               <p>
-                {t.flags.isMultiCity ? (ka ? t.destinationCityKa : t.destinationCityEn) : duration(t, lang)}
+                {ka ? t.countryKa : t.countryEn} · {t.nights} {ka ? "ღამე" : "nights"}
               </p>
             </div>
           </a>

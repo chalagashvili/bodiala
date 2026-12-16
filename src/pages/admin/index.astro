@@ -1,29 +1,50 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { AdminStudio } from "@/components/admin/AdminStudio";
-import { getAdminSession } from "@/lib/auth";
+import { BodialaLogo } from "@/components/brand/BodialaLogo";
+import { getAdminSession, signIn } from "@/lib/auth";
 import { getDailyPhotos, getLeads, getSettings, getTours } from "@/lib/db";
 
-const session = getAdminSession(Astro.cookies);
-const isAuthenticated = Boolean(session);
-
-const tours = isAuthenticated ? getTours({ includeDrafts: true }) : [];
-const leads = isAuthenticated ? getLeads() : [];
-const photos = isAuthenticated ? getDailyPhotos() : [];
-const settings = isAuthenticated ? getSettings() : null;
 Astro.response.headers.set("Cache-Control", "private, no-store");
+const session = getAdminSession(Astro.cookies);
+const attempted = Astro.request.method === "POST";
+if (attempted) {
+  const form = await Astro.request.formData();
+  if (signIn(Astro.cookies, Astro.url, String(form.get("email") ?? ""), String(form.get("password") ?? ""))) {
+    return Astro.redirect("/admin", 303);
+  }
+  Astro.response.status = 401;
+}
 ---
-
-<BaseLayout title="ბოდიალა | მართვის პანელი">
+<BaseLayout island={session ? "AdminStudio" : undefined} title="ბოდიალა | მართვის პანელი">
   <div class="admin">
-  <AdminStudio
-    client:load
-    initialAuthenticated={isAuthenticated}
-    initialEmail={session?.email ?? null}
-    initialTours={tours}
-    initialLeads={leads}
-    initialPhotos={photos}
-    initialSettings={settings}
-  />
+    {session ? (
+      <AdminStudio client:load
+        initialTours={getTours({includeDrafts: true})}
+        initialLeads={getLeads()} initialPhotos={getDailyPhotos()} initialSettings={getSettings()} />
+    ) : (
+      <main class="min-h-svh flex items-center justify-center p-4">
+        <div class="w-full max-w-md rounded-[26px] bg-white p-6 sm:p-8 border border-ink/8 shadow-dock">
+          <div class="flex flex-wrap gap-x-4 items-center justify-between">
+            <BodialaLogo variant="dark"/>
+            <a href="/" class="text-xs font-semibold text-muted hover:text-ink">← საიტზე დაბრუნება</a>
+          </div>
+          <h1 class="mt-6 text-2xl sm:text-3xl font-semibold text-ink">მართვის პანელი</h1>
+          <p class="mt-2 text-sm text-muted">ტურების, განაცხადებისა და ფოტოების სამართავად შედი ანგარიშში.</p>
+          <form method="post" action="/admin" class="mt-6 space-y-4">
+            <label class="block text-sm font-semibold text-muted">ელფოსტა
+              <input name="email" type="email" autocomplete="username" required
+                class="mt-1.5 w-full rounded-xl border border-ink/20 px-4 py-3 font-normal text-ink"/>
+            </label>
+            <label class="block text-sm font-semibold text-muted">პაროლი
+              <input name="password" type="password" autocomplete="current-password" required
+                class="mt-1.5 w-full rounded-xl border border-ink/20 px-4 py-3 font-normal text-ink"/>
+            </label>
+            {attempted && <p role="alert" class="text-sm text-red-700">ელფოსტა ან პაროლი არასწორია</p>}
+            <button type="submit" class="w-full rounded-full bg-accent hover:bg-accent-deep text-white py-3 text-sm font-semibold shadow-sm">შესვლა</button>
+          </form>
+        </div>
+      </main>
+    )}
   </div>
 </BaseLayout>

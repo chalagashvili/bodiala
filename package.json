@@ -8,7 +8,11 @@
     "build": "astro build",
     "preview": "astro preview",
     "start": "node ./dist/server/entry.mjs",
-    "check": "astro check && tsc --noEmit"
+    "check": "astro check && tsc --noEmit",
+    "images": "node scripts/optimize-images.mjs",
+    "prebuild": "npm run images",
+    "predev": "npm run images",
+    "precheck": "npm run images"
   },
   "dependencies": {
     "@astrojs/node": "^11.2.1",
@@ -25,6 +29,7 @@
     "lz-string": "^1.5.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "topojson-client": "^3.1.0",
     "world-atlas": "^2.0.2",
@@ -37,6 +42,7 @@
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
     "@types/topojson-client": "^3.1.5",
+    "playwright-core": "^1.66.0",
     "typescript": "^5.8.2"
   },
   "overrides": {

@@ -80,3 +80,15 @@ export function requireAdmin(cookies: AstroCookies): { email: string } | Respons
   }
   return session;
 }
+
+export function signIn(cookies: AstroCookies, url: URL, email: string, password: string) {
+  if (!verifyCredentials(email, password)) return false;
+  cookies.set(ADMIN_COOKIE_NAME, createSessionToken(email), {
+    httpOnly: true,
+    secure: url.protocol === "https:",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 7,
+  });
+  return true;
+}

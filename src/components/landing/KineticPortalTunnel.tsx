@@ -1,3 +1,4 @@
+import { Photo } from "@/components/ui/Photo";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, Heart, Plane } from "lucide-react";
 import { useClientPrefs, toggleSavedId, formatMoney } from "@/lib/clientStore";
@@ -183,7 +184,14 @@ export function KineticPortalTunnel({ tours, settings }: { tours: Tour[]; settin
                   style={{ zIndex: count - i, ...(!flat ? pose(i) : {}) }}
                 >
                   <div className="print-crop">
-                    <img src={cover(t)} alt="" loading={i > 1 ? "lazy" : "eager"} />
+                    {i <= index + 2 && (
+                      <Photo
+                        sizes="(max-width: 760px) min(85vw, 350px), min(46vw, 740px)"
+                        src={cover(t)}
+                        alt=""
+                        fetchPriority="low"
+                      />
+                    )}
                   </div>
                   <span>{ka ? t.destinationCityKa : t.destinationCityEn}</span>
                 </a>

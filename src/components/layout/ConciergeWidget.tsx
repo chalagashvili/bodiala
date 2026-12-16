@@ -1,3 +1,4 @@
+import { Photo } from "@/components/ui/Photo";
 import { quote } from "@/lib/pricing";
 import { useState, useEffect, useRef } from "react";
 import { MessageCircle, Send } from "lucide-react";
@@ -174,7 +175,7 @@ export function ConciergeWidget({ settings }: { settings: AgencySettings }) {
                       {message.results.slice(0, 3).map(({ tour: t }) => (
                         <div className="saved-row" key={t.id}>
                           <a href={`/tours/${t.slug}`}>
-                            <img src={cover(t)} alt="" width="72" height="60" />
+                            <Photo sizes="80px" src={cover(t)} alt="" width="72" height="60" />
                             <span>
                               {ka ? t.titleKa : t.titleEn}
                               <small>{formatMoney(quote(t, "friends4").perPerson, currency, settings)}</small>

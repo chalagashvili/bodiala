@@ -5,7 +5,7 @@ import { getDailyPhotos, getPublicSettings, getPublicTours } from "@/lib/db";
 const lang = Astro.cookies.get("bodiala_lang")?.value === "en" ? "en" : "ka";
 const ka = lang === "ka";
 ---
-<BaseLayout home lang={lang}
+<BaseLayout island="HomePage" home lang={lang}
   title={ka ? "ბოდიალა თრეველი | ტურები თბილისიდან და ქუთაისიდან" : "Bodiala Travel | Tours from Tbilisi and Kutaisi"}
   description={ka ? "შეარჩიე ტური ევროპაში, ეგვიპტესა თუ თურქეთში. შეადარე ფასები და დაგეგმე მოგზაურობა ბოდიალასთან ერთად." : "Compare city breaks, rail tours and seaside stays departing from Tbilisi or Kutaisi."}>
   <HomePage client:load lang={lang} tours={getPublicTours()} photos={getDailyPhotos()} settings={getPublicSettings()} />

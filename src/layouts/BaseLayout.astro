@@ -3,13 +3,18 @@ import "@/styles/global.css";
 import georgianFont from "@fontsource-variable/noto-sans-georgian/files/noto-sans-georgian-georgian-wght-normal.woff2?url";
 import georgianTitle from "@fontsource-variable/noto-serif-georgian/files/noto-serif-georgian-georgian-wght-normal.woff2?url";
 import latinFont from "@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url";
+import { archPhoto, archSizes, photoSources, tourSizes } from "@/lib/photos";
+import { entryHints } from "@/lib/entryHints";
 interface Props {
+  island?: "HomePage" | "ExploreWorkspace" | "TourConfigurator" | "AdminStudio";
+  leadPhoto?: string;
   title: string;
   description?: string;
   lang?: "ka" | "en";
   home?: boolean;
 }
-const { title, description, lang = "ka", home } = Astro.props;
+const { title, description, lang = "ka", home, leadPhoto, island } = Astro.props;
+const preload = photoSources(home ? archPhoto : leadPhoto || "").avif;
 Astro.response.headers.append("Vary", "Cookie");
 ---
 <!doctype html>
@@ -22,8 +27,9 @@ Astro.response.headers.append("Vary", "Cookie");
     <link rel="icon" type="image/png" href="/images/bodiala-logo.png" />
     <link rel="preload" as="font" type="font/woff2" href={georgianFont} crossorigin />
     <link rel="preload" as="font" type="font/woff2" href={latinFont} crossorigin />
-    {home && lang==="ka" && <link rel="preload" as="font" type="font/woff2" href={georgianTitle} crossorigin />}
-    {home && <link rel="preload" as="image" href="/images/tours/positano-arch.jpg" />}
+    {home && lang === "ka" && <link rel="preload" as="font" type="font/woff2" href={georgianTitle} crossorigin />}
+    {preload && <link rel="preload" as="image" type="image/avif" imagesrcset={preload} imagesizes={home ? archSizes : tourSizes} fetchpriority="high" />}
+    {island && entryHints[island]?.map(href => <link rel="modulepreload" href={href} />)}
   </head>
   <body><slot /></body>
 </html>

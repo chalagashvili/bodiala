@@ -1,3 +1,4 @@
+import { entryHints } from "./scripts/entry-hints.mjs";
 import { defineConfig } from "astro/config";
 import react from "@astrojs/react";
 import node from "@astrojs/node";
@@ -5,6 +6,7 @@ import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
   output: "server",
+  build: { inlineStylesheets: "always" },
   adapter: node({ mode: "standalone" }),
   integrations: [react()],
   security: {
@@ -18,7 +20,7 @@ export default defineConfig({
     ],
   },
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [tailwindcss(), entryHints()],
     ssr: {
       external: ["node:sqlite"],
     },

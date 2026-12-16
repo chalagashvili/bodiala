@@ -1,3 +1,4 @@
+import { Photo } from "@/components/ui/Photo";
 import { quote } from "@/lib/pricing";
 import { useEffect, useState } from "react";
 import {
@@ -21,7 +22,7 @@ import {
   useClientPrefs,
 } from "@/lib/clientStore";
 import { airports, cover } from "@/lib/i18n";
-import type { PublicSettings as AgencySettings, PublicTour as Tour } from "@/types/tour";
+import type { PublicSettings as AgencySettings, TourSummary as Tour } from "@/types/tour";
 import { Modal } from "./Modal";
 
 export function Navbar({
@@ -221,7 +222,7 @@ export function Navbar({
                   {saved.map((t) => (
                     <div key={t.id} className="saved-row">
                       <a href={`/tours/${t.slug}`}>
-                        <img src={cover(t)} alt="" width="76" height="64" />
+                        <Photo sizes="80px" src={cover(t)} alt="" width="76" height="64" />
                         <span>
                           {ka ? t.titleKa : t.titleEn}
                           <small>{formatMoney(quote(t, "friends4").perPerson, currency, settings)}</small>

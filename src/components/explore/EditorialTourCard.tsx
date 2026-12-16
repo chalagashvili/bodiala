@@ -1,3 +1,5 @@
+import { cardSizes } from "@/lib/photos";
+import { Photo } from "@/components/ui/Photo";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { useState } from "react";
 import { Heart, Check, Plus } from "lucide-react";
@@ -10,11 +12,13 @@ export function EditorialTourCard({
   tour,
   settings,
   mode,
+  priority,
   month,
 }: {
   tour: Tour;
   settings: AgencySettings;
   mode: TravelerMode;
+  priority: boolean;
   month: string;
 }) {
   const { lang, currency, compareIds, savedIds } = useClientPrefs();
@@ -52,7 +56,13 @@ export function EditorialTourCard({
             );
           }}
         >
-          <img alt={name} loading="lazy" src={tour.images[image] || cover(tour)} />
+          <Photo
+            sizes={cardSizes}
+            alt={name}
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : "auto"}
+            src={tour.images[image] || cover(tour)}
+          />
         </a>
         <button
           className="icon-btn heart"

@@ -29,3 +29,15 @@ The Docker image listens on port 4321. Mount a persistent volume at `/app/data` 
 - `/admin` manages tours, Novatour imports, social posts, inquiries, photos, and agency settings. Imports require active offers with a price.
 
 Flight geography uses [D3](https://d3js.org/d3-geo/azimuthal#geoOrthographic) and the [World Atlas](https://github.com/topojson/world-atlas) distribution of Natural Earth data. The globe uses local SVG paths. The [Lake Como illustration](public/images/lake-como.webp) was generated for the four-city Italian itinerary.
+
+## Responsive images and cold loads
+
+Use Node 24. `npm run images` generates AVIF and WebP variants from the JPEG, WebP and AVIF originals under `public/images`. Development, checks and production builds run it automatically. Generated files are ignored by Git. Uploaded photos keep the original and add WebP sizes in the persistent volume. Existing uploads without variants still work.
+
+To measure every published page and the admin sign-in page, install dependencies with `npm ci` and run the following against a production build. Set `CHROME_PATH` if Google Chrome is installed elsewhere.
+
+```sh
+node scripts/cold-load.mjs http://localhost:4321 > runs.jsonl
+```
+
+The script uses fresh Chrome contexts, disables browser caching and repeats each route three times in desktop and mobile profiles. It fails on page errors, incomplete timing data or document overflow.

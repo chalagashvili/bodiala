@@ -4,6 +4,6 @@ import { ExplorePage } from "@/components/explore/ExploreWorkspace";
 import { getPublicSettings, getPublicTours } from "@/lib/db";
 const lang = Astro.cookies.get("bodiala_lang")?.value === "en" ? "en" : "ka";
 ---
-<BaseLayout lang={lang} title={lang === "ka" ? "ყველა ტური | ბოდიალა თრეველი" : "Explore tours | Bodiala Travel"}>
+<BaseLayout island="ExploreWorkspace" lang={lang} title={lang === "ka" ? "ყველა ტური | ბოდიალა თრეველი" : "Explore tours | Bodiala Travel"}>
   <ExplorePage client:load tours={getPublicTours()} settings={getPublicSettings()} lang={lang} search={Astro.url.search} />
 </BaseLayout>
