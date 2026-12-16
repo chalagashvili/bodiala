@@ -1,3 +1,4 @@
+import { Dropdown } from "@/components/ui/Dropdown";
 import { useState, type SyntheticEvent } from "react";
 import {
   ArrowLeft,
@@ -308,17 +309,16 @@ function TourConfigurator({
             </div>
           </fieldset>
           {!!hotel && (
-            <label>
-              {ka ? "განთავსება" : "Accommodation"}
-              <select value={tier} onChange={(e) => setTier(+e.target.value)}>
-                {t.hotelTiers.map((h, i) => (
-                  <option key={i} value={i}>
-                    {ka ? h.labelKa : h.labelEn}
-                    {h.priceDeltaGel ? ` (+${money(h.priceDeltaGel)})` : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Dropdown
+              label={ka ? "განთავსება" : "Accommodation"}
+              value={tier}
+              onChange={setTier}
+              items={t.hotelTiers.map((h, value) => ({
+                value,
+                label:
+                  (ka ? h.labelKa : h.labelEn) + (h.priceDeltaGel ? ` (+${money(h.priceDeltaGel)})` : ""),
+              }))}
+            />
           )}
           {!!date && (
             <fieldset>
@@ -340,16 +340,12 @@ function TourConfigurator({
             </label>
             {finance && (
               <div className="stack">
-                <label>
-                  {ka ? "ბანკი" : "Bank"}
-                  <select value={bank} onChange={(e) => setBank(e.target.value)}>
-                    {GEORGIAN_BANKS.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {ka ? b.labelKa : b.labelEn}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <Dropdown
+                  label={ka ? "ბანკი" : "Bank"}
+                  value={bank}
+                  onChange={setBank}
+                  items={GEORGIAN_BANKS.map((b) => ({ value: b.id, label: ka ? b.labelKa : b.labelEn }))}
+                />
                 <div className="choices">
                   {INSTALLMENT_TERMS.map((n) => (
                     <button key={n} aria-pressed={n === term} onClick={() => setTerm(n)}>

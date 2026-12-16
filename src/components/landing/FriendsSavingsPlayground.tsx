@@ -1,3 +1,4 @@
+import { Dropdown } from "@/components/ui/Dropdown";
 import { useState } from "react";
 import { ArrowRight, Plane } from "lucide-react";
 import type { PublicSettings as AgencySettings, PublicTour as Tour, TravelerMode } from "@/types/tour";
@@ -22,16 +23,12 @@ export function FriendsSavingsPlayground({ tours, settings }: { tours: Tour[]; s
       <div className="wrap journey">
         <div className="stack">
           <h2 className="section-title">{ka ? "ვისთან ერთად მიდიხარ?" : "Who’s coming along?"}</h2>
-          <label>
-            {ka ? "შეარჩიე ტური" : "Choose a tour"}
-            <select value={tour.id} onChange={(e) => setId(e.target.value)}>
-              {pool.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {ka ? t.titleKa : t.titleEn}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Dropdown
+            label={ka ? "შეარჩიე ტური" : "Choose a tour"}
+            value={tour.id}
+            onChange={setId}
+            items={pool.map((t) => ({ value: t.id, label: ka ? t.titleKa : t.titleEn }))}
+          />
           <div className="choices">
             {(Object.keys(groupNames[lang]) as TravelerMode[]).map((m) => (
               <button key={m} aria-pressed={m === mode} onClick={() => setMode(m)}>

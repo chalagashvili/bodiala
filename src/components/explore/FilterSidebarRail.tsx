@@ -1,3 +1,4 @@
+import { Dropdown, choicesFrom } from "@/components/ui/Dropdown";
 import { RotateCcw } from "lucide-react";
 import type {
   PublicSettings as AgencySettings,
@@ -88,59 +89,42 @@ export function FilterSidebarRail({
           />
         </label>
       </fieldset>
-      <label>
-        {ka ? "მგზავრები" : "Travelers"}
-        <select value={f.mode} onChange={(e) => change({ mode: e.target.value as TravelerMode })}>
-          {Object.entries(groupNames[lang]).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        {ka ? "გამგზავრების ქალაქი" : "Departure city"}
-        <select value={f.airport} onChange={(e) => change({ airport: e.target.value as PreferredAirport })}>
-          {Object.entries(airports[lang]).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        {ka ? "გამგზავრების თვე" : "Departure month"}
-        <select value={f.month} onChange={(e) => change({ month: e.target.value })}>
-          <option value="">{all}</option>
-          {months.map((m) => (
-            <option key={m} value={m}>
-              {monthLabel(m, lang)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        {ka ? "ხანგრძლივობა" : "Length"}
-        <select value={f.days} onChange={(e) => change({ days: e.target.value })}>
-          <option value="">{all}</option>
-          {["3-4", "5-7", "8+"].map((d) => (
-            <option key={d} value={d}>
-              {d} {ka ? "დღე" : "days"}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        {ka ? "კვება" : "Meals"}
-        <select value={f.meal} onChange={(e) => change({ meal: e.target.value as MealPlan | "ALL" })}>
-          <option value="ALL">{all}</option>
-          {Object.entries(meals[lang]).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Dropdown
+        label={ka ? "მგზავრები" : "Travelers"}
+        value={f.mode}
+        items={choicesFrom(groupNames[lang])}
+        onChange={(mode) => change({ mode })}
+      />
+      <Dropdown
+        label={ka ? "გამგზავრების ქალაქი" : "Departure city"}
+        value={f.airport}
+        items={choicesFrom(airports[lang])}
+        onChange={(airport) => change({ airport })}
+      />
+      <Dropdown
+        label={ka ? "გამგზავრების თვე" : "Departure month"}
+        value={f.month}
+        items={[
+          { value: "", label: all },
+          ...months.map((value) => ({ value, label: monthLabel(value, lang) })),
+        ]}
+        onChange={(month) => change({ month })}
+      />
+      <Dropdown
+        label={ka ? "ხანგრძლივობა" : "Length"}
+        value={f.days}
+        items={[
+          { value: "", label: all },
+          ...["3-4", "5-7", "8+"].map((value) => ({ value, label: value + " " + (ka ? "დღე" : "days") })),
+        ]}
+        onChange={(days) => change({ days })}
+      />
+      <Dropdown
+        label={ka ? "კვება" : "Meals"}
+        value={f.meal}
+        items={[{ value: "ALL" as const, label: all }, ...choicesFrom(meals[lang])]}
+        onChange={(meal) => change({ meal })}
+      />
       <fieldset>
         <legend>{ka ? "სასტუმროს კატეგორია" : "Hotel category"}</legend>
         <div className="choices">

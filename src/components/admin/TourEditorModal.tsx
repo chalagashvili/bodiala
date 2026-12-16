@@ -1,3 +1,4 @@
+import { Dropdown, choicesFrom } from "@/components/ui/Dropdown";
 import { type SyntheticEvent, useState } from "react";
 import { ImagePlus, Plus, Trash2, Upload, X } from "lucide-react";
 import type {
@@ -389,35 +390,19 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-muted mb-1">კვება</label>
-                  <select
-                    value={form.mealPlan}
-                    onChange={(e) => setForm((f) => ({ ...f, mealPlan: e.target.value as MealPlan }))}
-                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-sm bg-white"
-                  >
-                    {["RO", "BB", "HB", "AI", "UAL"].map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-muted mb-1">ვარსკვლავები</label>
-                  <select
-                    value={form.hotelStars}
-                    onChange={(e) => setForm((f) => ({ ...f, hotelStars: Number(e.target.value) }))}
-                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-sm bg-white"
-                  >
-                    {[3, 4, 5].map((s) => (
-                      <option key={s} value={s}>
-                        {s}★
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <div className="tour-attributes grid items-end gap-3">
+                <Dropdown
+                  label="კვება"
+                  value={form.mealPlan}
+                  items={choicesFrom({ RO: "RO", BB: "BB", HB: "HB", AI: "AI", UAL: "UAL" })}
+                  onChange={(mealPlan) => setForm((f) => ({ ...f, mealPlan }))}
+                />
+                <Dropdown
+                  label="ვარსკვლავები"
+                  value={form.hotelStars}
+                  items={[3, 4, 5].map((value) => ({ value, label: value + "★" }))}
+                  onChange={(hotelStars) => setForm((f) => ({ ...f, hotelStars }))}
+                />
                 <div>
                   <label className="block text-xs font-bold text-muted mb-1">Booking-ის რეიტინგი</label>
                   <input
@@ -428,33 +413,24 @@ export function TourEditorModal({ tour, onClose, onSave }: TourEditorModalProps)
                     className="w-full rounded-xl border border-ink/15 px-3 py-2 text-sm"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-muted mb-1">კატეგორია</label>
-                  <select
-                    value={form.category}
-                    onChange={(e) => setForm((f) => ({ ...f, category: e.target.value as TourCategory }))}
-                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-xs bg-white"
-                  >
-                    <option value="euro-city-break">ევროპის ქალაქები</option>
-                    <option value="multi-city">რამდენიმე ქალაქი</option>
-                    <option value="beach-all-inclusive">ზღვისპირა დასვენება</option>
-                    <option value="family-magic">ოჯახური დასვენება</option>
-                    <option value="seasonal-carnival">კარნავალი</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-muted mb-1">სტატუსი</label>
-                  <select
-                    value={form.status}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, status: e.target.value as "published" | "draft" }))
-                    }
-                    className="w-full rounded-xl border border-ink/15 px-3 py-2 text-sm bg-white"
-                  >
-                    <option value="published">გამოქვეყნებული</option>
-                    <option value="draft">მონახაზი</option>
-                  </select>
-                </div>
+                <Dropdown
+                  label="კატეგორია"
+                  value={form.category}
+                  items={choicesFrom({
+                    "euro-city-break": "ევროპის ქალაქები",
+                    "multi-city": "რამდენიმე ქალაქი",
+                    "beach-all-inclusive": "ზღვისპირა დასვენება",
+                    "family-magic": "ოჯახური დასვენება",
+                    "seasonal-carnival": "კარნავალი",
+                  })}
+                  onChange={(category) => setForm((f) => ({ ...f, category }))}
+                />
+                <Dropdown
+                  label="სტატუსი"
+                  value={form.status}
+                  items={choicesFrom({ published: "გამოქვეყნებული", draft: "მონახაზი" })}
+                  onChange={(status) => setForm((f) => ({ ...f, status }))}
+                />
               </div>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">

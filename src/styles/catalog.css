@@ -167,13 +167,6 @@
 .card-config {
   margin-top: auto;
 }
-.card-config select {
-  width: 100%;
-  text-overflow: ellipsis;
-  font-size: 14px;
-  border-bottom: 1px solid var(--color-line);
-  padding: 10px 0;
-}
 .card-bottom {
   justify-content: space-between;
   border-top: 1px solid var(--color-line);
@@ -419,9 +412,6 @@
   display: block;
   margin-top: 4px;
   font-size: 12px;
-}
-.booking select {
-  text-overflow: ellipsis;
 }
 .finance > label {
   cursor: pointer;

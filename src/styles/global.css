@@ -2,6 +2,7 @@
 @import "./journeys.css";
 @import "./catalog.css";
 @import "./solar.css";
+@import "./dropdown.css";
 
 @font-face {
   font-family: "Manrope";
@@ -129,7 +130,7 @@ a {
 :where(.stack, .fields) legend {
   margin-bottom: 9px;
 }
-:where(.stack, .fields) :is(input:not([type="checkbox"], [type="range"]), select, textarea) {
+:where(.stack, .fields) :is(input:not([type="checkbox"], [type="range"], [aria-hidden="true"]), textarea) {
   display: block;
   margin-top: 6px;
   width: 100%;
@@ -309,7 +310,7 @@ html:has(dialog[open]) {
 .modal::backdrop {
   background: rgb(5 22 32 / 0.55);
 }
-.modal > div {
+.modal > .modal-content {
   padding: clamp(18px, 3vw, 28px);
 }
 .modal header {
@@ -564,8 +565,7 @@ html:has(dialog[open]) {
 }
 .admin button,
 .admin a,
-.admin input:not([type="checkbox"], [type="radio"]),
-.admin select {
+.admin input:not([type="checkbox"], [type="radio"], [aria-hidden="true"]) {
   min-height: 40px;
 }
 .admin button,
@@ -585,8 +585,7 @@ html:has(dialog[open]) {
   line-height: 1.5;
 }
 .admin input,
-.admin textarea,
-.admin select {
+.admin textarea {
   background: white;
 }
 @media (max-width: 640px) {
@@ -595,7 +594,6 @@ html:has(dialog[open]) {
     min-height: 44px;
   }
   .admin input,
-  .admin select,
   .admin textarea {
     font-size: 16px;
   }

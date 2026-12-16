@@ -1,0 +1,188 @@
+.dropdown {
+  min-width: 0;
+}
+
+.dropdown-label {
+  padding-bottom: 6px;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.dropdown .dropdown-trigger {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 46px 10px 14px;
+  text-align: start;
+  color: var(--color-ink);
+  background: white;
+  border: 1px solid oklch(0.24 0.023 231 / 0.22);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgb(6 31 40 / 0.05);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.45;
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
+}
+
+.dropdown-value {
+  overflow-wrap: anywhere;
+}
+.card-config .dropdown-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dropdown-icon {
+  position: absolute;
+  inset-inline-end: 14px;
+  color: var(--color-muted);
+  pointer-events: none;
+  transition:
+    color 150ms,
+    transform 180ms var(--ease);
+}
+
+@media (hover: hover) {
+  .dropdown-trigger:hover {
+    border-color: color-mix(in oklch, var(--color-ink) 42%, transparent);
+  }
+}
+
+.dropdown-trigger:is([data-popup-open], :focus-visible) {
+  border-color: var(--color-accent);
+  outline: 2px solid transparent;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-accent) 13%, transparent);
+}
+.dropdown-trigger[data-popup-open] .dropdown-icon {
+  color: var(--color-accent);
+  transform: rotate(180deg);
+}
+
+.dropdown-positioner {
+  z-index: 60;
+  width: min(max(var(--anchor-width), 15rem), var(--available-width));
+}
+.dropdown-positioner[data-anchor-hidden] {
+  visibility: hidden;
+}
+.dropdown-popup {
+  background: white;
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 1px rgb(6 31 40 / 0.08),
+    var(--shadow-dock);
+  color: var(--color-ink);
+  transform-origin: var(--transform-origin);
+  transition:
+    transform 160ms var(--ease),
+    opacity 130ms;
+}
+.dropdown-popup:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+  transform: scale(0.98);
+}
+.dropdown-popup[data-ending-style] {
+  transition-duration: 95ms;
+}
+.dropdown-options {
+  max-height: min(21rem, var(--available-height));
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scroll-padding: 6px;
+}
+.dropdown-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 42px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.dropdown-option[data-selected] {
+  font-weight: 650;
+  color: var(--color-accent-deep);
+  background: color-mix(in oklch, var(--color-accent) 7%, white);
+}
+.dropdown-mark {
+  flex-shrink: 0;
+  color: var(--color-accent);
+}
+.dropdown-option[data-highlighted] {
+  background: var(--color-soft);
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+.dropdown-option[data-selected][data-highlighted] {
+  background: color-mix(in oklch, var(--color-accent) 12%, white);
+}
+
+.tour-attributes {
+  grid-template-columns: 1fr 1fr;
+}
+.tour-attributes > :nth-child(n + 3) {
+  grid-column: 1 / -1;
+}
+@media (min-width: 640px) {
+  .tour-attributes {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .tour-attributes > :nth-child(-n + 3) {
+    grid-column: span 2;
+  }
+  .tour-attributes > :nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+@media (min-width: 960px) {
+  .tour-attributes {
+    grid-template-columns: 0.62fr 0.66fr 0.96fr 1.56fr 1.47fr;
+  }
+  .tour-attributes > :nth-child(n) {
+    grid-column: auto;
+  }
+}
+.admin .dropdown-label {
+  font-size: 12px;
+  padding-bottom: 4px;
+  font-weight: 700;
+  color: var(--color-muted);
+}
+.admin .dropdown-trigger,
+.card-config .dropdown-trigger {
+  font-size: 14px;
+  min-height: 42px;
+  padding-block: 8px;
+}
+@media (pointer: coarse) {
+  .dropdown .dropdown-trigger,
+  .dropdown-option {
+    font-size: 16px;
+    min-height: 46px;
+  }
+}
+@media (forced-colors: active) {
+  .dropdown-popup {
+    border: 1px solid CanvasText;
+  }
+  .dropdown-option[data-highlighted] {
+    outline-color: Highlight;
+  }
+}

@@ -1,3 +1,4 @@
+import { Dropdown } from "@/components/ui/Dropdown";
 import { useState } from "react";
 import { Heart, Check, Plus } from "lucide-react";
 import type { PublicSettings as AgencySettings, PublicTour as Tour, TravelerMode } from "@/types/tour";
@@ -71,17 +72,16 @@ export function EditorialTourCard({
         </h2>
         <div className="card-config">
           {tour.hotelTiers.length > 1 && (
-            <select
-              aria-label={ka ? "განთავსება" : "Accommodation"}
+            <Dropdown
+              label={(ka ? "განთავსება" : "Accommodation") + " · " + name}
+              hideLabel
               value={tier}
-              onChange={(e) => setTier(+e.target.value)}
-            >
-              {tour.hotelTiers.map((t, i) => (
-                <option key={t.id} value={i}>
-                  {ka ? t.labelKa : t.labelEn}
-                </option>
-              ))}
-            </select>
+              onChange={setTier}
+              items={tour.hotelTiers.map((hotel, value) => ({
+                value,
+                label: ka ? hotel.labelKa : hotel.labelEn,
+              }))}
+            />
           )}
           <a className="quote" href={href}>
             <strong>{formatMoney(perPerson, currency, settings)}</strong>{" "}

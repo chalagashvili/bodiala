@@ -1,3 +1,4 @@
+import { Dropdown, choicesFrom } from "@/components/ui/Dropdown";
 import { type SyntheticEvent, useState } from "react";
 import {
   Camera,
@@ -783,20 +784,18 @@ export function AdminStudio({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      <select
+                      <Dropdown
+                        label={`განაცხადის სტატუსი · ${lead.customerName}`}
+                        hideLabel
                         value={lead.status}
-                        onChange={(e) =>
-                          void handleUpdateLead(lead, {
-                            status: e.target.value as Lead["status"],
-                          })
-                        }
-                        className="rounded-full border border-ink/15 bg-soft px-3.5 py-2 text-xs font-semibold"
-                      >
-                        <option value="new">ახალი</option>
-                        <option value="contacted">დავუკავშირდით</option>
-                        <option value="confirmed">დადასტურებული</option>
-                        <option value="archived">არქივში</option>
-                      </select>
+                        onChange={(status) => void handleUpdateLead(lead, { status })}
+                        items={choicesFrom({
+                          new: "ახალი",
+                          contacted: "დავუკავშირდით",
+                          confirmed: "დადასტურებული",
+                          archived: "არქივში",
+                        })}
+                      />
 
                       <a
                         href={waReply}

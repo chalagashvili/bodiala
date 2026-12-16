@@ -1,3 +1,4 @@
+import { Dropdown } from "@/components/ui/Dropdown";
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import type { PublicSettings as AgencySettings, PublicTour as Tour } from "@/types/tour";
@@ -36,23 +37,19 @@ export function MultiCityLookbookRail({ tours, settings }: { tours: Tour[]; sett
           loading="lazy"
         />
         <div className="stack">
-          <label>
-            {ka ? "მარშრუტი" : "Itinerary"}
-            <select
-              value={tour.id}
-              onChange={(e) => {
-                setId(e.target.value);
-                setTier(0);
-                setMonth(0);
-              }}
-            >
-              {options.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {ka ? t.destinationCityKa : t.destinationCityEn}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Dropdown
+            label={ka ? "მარშრუტი" : "Itinerary"}
+            value={tour.id}
+            onChange={(id) => {
+              setId(id);
+              setTier(0);
+              setMonth(0);
+            }}
+            items={options.map((t) => ({
+              value: t.id,
+              label: ka ? t.destinationCityKa : t.destinationCityEn,
+            }))}
+          />
           <ol className="stops">
             {tour.multiCityStops.map((s, i) => (
               <li key={i}>
@@ -64,16 +61,15 @@ export function MultiCityLookbookRail({ tours, settings }: { tours: Tour[]; sett
             ))}
           </ol>
           {tour.hotelTiers.length > 0 && (
-            <label>
-              {ka ? "განთავსება" : "Accommodation"}
-              <select value={tier} onChange={(e) => setTier(+e.target.value)}>
-                {tour.hotelTiers.map((t, i) => (
-                  <option key={t.id} value={i}>
-                    {ka ? t.labelKa : t.labelEn}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Dropdown
+              label={ka ? "განთავსება" : "Accommodation"}
+              value={tier}
+              onChange={setTier}
+              items={tour.hotelTiers.map((hotel, value) => ({
+                value,
+                label: ka ? hotel.labelKa : hotel.labelEn,
+              }))}
+            />
           )}
           {tour.monthlyPrices.length > 0 && (
             <fieldset>

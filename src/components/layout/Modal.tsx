@@ -30,7 +30,7 @@ export function Modal({
         if (e.target === e.currentTarget) close();
       }}
     >
-      <div>
+      <div className="modal-content">
         <header>
           <h2>{title}</h2>
           <button className="icon-btn" onClick={close} aria-label={lang === "ka" ? "დახურვა" : "Close"}>
