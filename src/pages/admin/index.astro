@@ -1,0 +1,31 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { AdminStudio } from "@/components/admin/AdminStudio";
+import { getAdminSession } from "@/lib/auth";
+import { getDailyPhotos, getLeads, getSettings, getTours } from "@/lib/db";
+
+const session = getAdminSession(Astro.cookies);
+const isAuthenticated = Boolean(session);
+
+const tours = isAuthenticated ? getTours({ includeDrafts: true }) : [];
+const leads = isAuthenticated ? getLeads() : [];
+const photos = isAuthenticated ? getDailyPhotos() : [];
+const settings = getSettings();
+---
+
+<BaseLayout
+  title="Bodiala Agency Studio | Admin Panel"
+  enableSmoothScroll={false}
+  showNavbar={false}
+  currentPath="/admin"
+>
+  <AdminStudio
+    client:load
+    initialAuthenticated={isAuthenticated}
+    initialEmail={session?.email ?? null}
+    initialTours={tours}
+    initialLeads={leads}
+    initialPhotos={photos}
+    initialSettings={settings}
+  />
+</BaseLayout>

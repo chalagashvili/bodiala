@@ -1,0 +1,11 @@
+dist/
+.astro/
+node_modules/
+.DS_Store
+*.pem
+npm-debug.log*
+.env*.local
+data/*.db
+data/*.db-shm
+data/*.db-wal
+data/uploads/

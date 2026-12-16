@@ -1,0 +1,30 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { SolarEditorialHero } from "@/components/landing/SolarEditorialHero";
+import { KineticPortalTunnel } from "@/components/landing/KineticPortalTunnel";
+import { FlightGlobeDepartureBoard } from "@/components/landing/FlightGlobeDepartureBoard";
+import { MultiCityLookbookRail } from "@/components/landing/MultiCityLookbookRail";
+import { FriendsSavingsPlayground } from "@/components/landing/FriendsSavingsPlayground";
+import { DailyPhotoPolaroidWall } from "@/components/landing/DailyPhotoPolaroidWall";
+import { EditorialFooter } from "@/components/landing/EditorialFooter";
+import { getDailyPhotos, getSettings, getTours } from "@/lib/db";
+
+const tours = getTours({ includeDrafts: false });
+const dailyPhotos = getDailyPhotos();
+const settings = getSettings();
+---
+
+<BaseLayout
+  title="Bodiala Travel · ბოდიალა თრეველი | The Travel Agency That Never Sleeps"
+  currentPath="/"
+>
+  <main>
+    <SolarEditorialHero client:load tours={tours} settings={settings} />
+    <KineticPortalTunnel client:load tours={tours} settings={settings} />
+    <FlightGlobeDepartureBoard client:visible tours={tours} settings={settings} />
+    <MultiCityLookbookRail client:visible tours={tours} settings={settings} />
+    <FriendsSavingsPlayground client:visible tours={tours} settings={settings} />
+    <DailyPhotoPolaroidWall client:visible photos={dailyPhotos} />
+    <EditorialFooter client:visible settings={settings} />
+  </main>
+</BaseLayout>

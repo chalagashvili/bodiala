@@ -1,0 +1,51 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { TourConfigurator } from "@/components/tour/TourConfigurator";
+import { EditorialFooter } from "@/components/landing/EditorialFooter";
+import { getSettings, getTourBySlug, getTours } from "@/lib/db";
+import type { TravelerMode } from "@/types/tour";
+
+const slug = Astro.params.slug || "";
+const tour = getTourBySlug(slug, false);
+
+if (!tour) {
+  return Astro.redirect("/explore");
+}
+
+const allTours = getTours({ includeDrafts: false });
+const relatedTours = allTours
+  .filter((item) => item.id !== tour.id)
+  .sort((a, b) => {
+    const aSame = a.category === tour.category || a.countryEn === tour.countryEn ? 1 : 0;
+    const bSame = b.category === tour.category || b.countryEn === tour.countryEn ? 1 : 0;
+    return bSame - aSame;
+  })
+  .slice(0, 3);
+
+const settings = getSettings();
+const modeParam = Astro.url.searchParams.get("mode");
+const initialMode: TravelerMode =
+  modeParam === "solo" ||
+  modeParam === "pair" ||
+  modeParam === "friends4" ||
+  modeParam === "family2plus2"
+    ? modeParam
+    : "friends4";
+---
+
+<BaseLayout
+  title={`${tour.titleEn} | Bodiala Travel`}
+  description={tour.subtitleEn}
+  currentPath={`/tours/${tour.slug}`}
+>
+  <main>
+    <TourConfigurator
+      client:load
+      tour={tour}
+      settings={settings}
+      initialMode={initialMode}
+      relatedTours={relatedTours}
+    />
+  </main>
+  <EditorialFooter client:visible settings={settings} />
+</BaseLayout>

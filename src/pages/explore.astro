@@ -1,0 +1,27 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { ExploreWorkspace } from "@/components/explore/ExploreWorkspace";
+import { EditorialFooter } from "@/components/landing/EditorialFooter";
+import { getSettings, getTours } from "@/lib/db";
+
+const tours = getTours({ includeDrafts: false });
+const settings = getSettings();
+const initialQuery = Astro.url.searchParams.get("q") || "";
+const initialVibe = Astro.url.searchParams.get("vibe") || "all";
+---
+
+<BaseLayout
+  title="AI Trip Studio & Tour Explorer | Bodiala Travel"
+  currentPath="/explore"
+>
+  <main>
+    <ExploreWorkspace
+      client:load
+      initialTours={tours}
+      settings={settings}
+      initialQuery={initialQuery}
+      initialVibe={initialVibe}
+    />
+  </main>
+  <EditorialFooter client:visible settings={settings} />
+</BaseLayout>
