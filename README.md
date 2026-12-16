@@ -41,3 +41,5 @@ node scripts/cold-load.mjs http://localhost:4321 > runs.jsonl
 ```
 
 The script uses fresh Chrome contexts, disables browser caching and repeats each route three times in desktop and mobile profiles. It fails on page errors, incomplete timing data or document overflow.
+
+Run `node scripts/check-layout.mjs http://localhost:4321` to check both language settings at 14 viewport sizes from 320 × 568 through 1366 × 768. This covers every published tour, the homepage, Explore and the sign-in screen. It also opens the traveler dropdown using desktop keyboard and mobile touch controls. See the [cold-load results](docs/cold-load.md) for the benchmark method and per-page measurements.
