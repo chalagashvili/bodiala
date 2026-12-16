@@ -27,11 +27,16 @@ export function ConciergeWidget({ settings }: { settings: AgencySettings }) {
         if (!document.querySelector("dialog[open]") || open) setOpen(!open);
       }
     };
-    const show = () => setOpen(true);
+    const show = (event: Event) => {
+      setChat(event.type === "bodiala:open-chat");
+      setOpen(true);
+    };
+    window.addEventListener("bodiala:open-chat", show);
     window.addEventListener("bodiala:open-concierge", show);
     window.addEventListener("keydown", toggle);
     return () => {
       window.removeEventListener("keydown", toggle);
+      window.removeEventListener("bodiala:open-chat", show);
       window.removeEventListener("bodiala:open-concierge", show);
     };
   }, [open]);

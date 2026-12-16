@@ -6,7 +6,7 @@ Open [/admin](https://bodiala.tarantula.ge/admin) for the catalog or [/admin?tab
 
 | Visitor action | What appears under შეტყობინებები | Follow-up |
 | --- | --- | --- |
-| Chat bubble → მოგვწერე | A conversation with a name, phone number and message history | Reply in the thread. The visitor can reopen it in the same browser for seven days from the first message. |
+| Chat bubble or mobile menu → მოგვწერე | A conversation with a name, phone number and message history | Reply in the thread. The visitor can reopen it in the same browser for seven days from the first message. |
 | Booking request on a tour | Selected tour, party, price, preferences and any visitor notes | Use the contact buttons and update the status. |
 | Individual trip request in the catalog | Submitted request, name and phone | Follow up using the supplied contact details. |
 
@@ -26,7 +26,7 @@ The price column shows GEL per traveler. Select the markup or use the row menu o
 
 | Interaction | Question | Previous behavior | Current response |
 | --- | --- | --- | --- |
-| Contacting Bodiala | Intent | The chat button opened automated search. | One explicit choice opens the agency form. A conversation belongs to that browser and expires after 7 days. |
+| Contacting Bodiala | Intent | The chat button opened automated search. | One explicit choice opens the agency form. On narrow phones, the menu opens the form directly. A conversation belongs to that browser and expires after 7 days. |
 | New messages | Patience | A page load showed a snapshot. | While visible, the inbox checks every 8 seconds, other admin tabs every 20 seconds, and an open visitor conversation every 6 seconds. |
 | Finding a record | Repetition | Operators scanned the whole list. | Filters and ordering apply immediately. Each page holds 15 results. |
 | Pricing | Limits | Changes could alter per-person prices on group offers. | Each step adjusts markup by 50 GEL with a floor of zero. The preview precedes the save. |

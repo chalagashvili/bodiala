@@ -99,7 +99,8 @@ try {
   assert.equal((await list()).length, 0);
   await guest.goto("/");
   await ready(guest);
-  await guest.locator(".chat-trigger").click();
+  await guest.setViewportSize({ width: 320, height: 640 });
+  await guest.locator(".nav-toggle").click();
   await button(guest, "მოგვწერე").click();
   const form = guest.locator(".agency-chat");
   await form.locator("[name=name]").fill("სატესტო სტუმარი");

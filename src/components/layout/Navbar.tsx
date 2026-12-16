@@ -127,7 +127,7 @@ export function Navbar({
             </button>
             <button
               className="icon-btn nav-chat"
-              aria-label={ka ? "ტურის შერჩევა" : "Trip finder"}
+              aria-label={ka ? "ტურის შერჩევა ან შეტყობინების გაგზავნა" : "Find a trip or message the agency"}
               onClick={() => window.dispatchEvent(new Event("bodiala:open-concierge"))}
             >
               <MessageCircleMore size={21} />
@@ -148,6 +148,17 @@ export function Navbar({
           {panel === "menu" && (
             <div className="mobile-nav">
               {nav}
+              <button
+                type="button"
+                className="inline-link"
+                onClick={() => {
+                  setPanel(null);
+                  window.dispatchEvent(new Event("bodiala:open-chat"));
+                }}
+              >
+                <MessageCircle size={18} />
+                {ka ? "მოგვწერე" : "Message us"}
+              </button>
               {call}
               <a href={home ? "/explore" : "/#daily-photo"} onClick={() => setPanel(null)}>
                 {home ? (ka ? "ყველა ტური" : "All tours") : ka ? "დღის ფოტო" : "Daily photo"}
